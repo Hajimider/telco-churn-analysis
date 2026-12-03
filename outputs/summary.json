@@ -10,7 +10,8 @@
     "arpu": 64.76169246059918,
     "mrr": 456116.6,
     "churned_mrr": 139130.85,
-    "churned_mrr_share": 0.3050335155528214
+    "churned_mrr_share": 0.3050335155528214,
+    "monthly_fee_median": 70.35
   },
   "strongest_dimension": {
     "name": "合同类型",

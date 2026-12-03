@@ -1,0 +1,6 @@
+﻿network_type,TechSupport,customers,churned,churn_rate
+DSL,No,1243,345,0.27755430410297666
+DSL,Yes,1178,114,0.0967741935483871
+Fiber optic,No,2230,1101,0.49372197309417043
+Fiber optic,Yes,866,196,0.22632794457274827
+No,No internet service,1526,113,0.07404980340760157

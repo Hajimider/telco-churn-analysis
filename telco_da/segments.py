@@ -2,6 +2,11 @@ import pandas as pd
 
 from .stats import wilson_interval
 
+CUBE_COLUMNS = [
+    "Contract", "network_type", "tenure_segment", "monthly_fee_segment",
+    "PaymentMethod", "senior", "family_status", "paperless", "service_count",
+]
+
 DIMENSIONS = {
     "合同类型": "Contract",
     "在网时长": "tenure_segment",
@@ -41,11 +46,66 @@ def segment_table(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def segment_cube(df: pd.DataFrame) -> pd.DataFrame:
+    """Build a privacy-safe cube for interactive cross-dimensional filtering."""
+    cube = (
+        df.groupby(CUBE_COLUMNS, observed=True, dropna=False)
+        .agg(
+            customers=("churn_flag", "size"),
+            churned=("churn_flag", "sum"),
+            churned_mrr=("MonthlyCharges", lambda values: float(values[df.loc[values.index, "churn_flag"].eq(1)].sum())),
+        )
+        .reset_index()
+    )
+    return cube
+
+
+def aggregate_cube(
+    cube: pd.DataFrame,
+    dimension: str,
+    filters: dict[str, str] | None = None,
+    *,
+    min_customers: int = 30,
+) -> tuple[pd.DataFrame, int, dict[str, float]]:
+    """Aggregate a filtered cube into one analysis dimension and calculate intervals."""
+    selected = cube.copy()
+    for column, value in (filters or {}).items():
+        if value != "全部":
+            selected = selected.loc[selected[column].astype(str).eq(str(value))]
+    total_customers = int(selected.customers.sum())
+    total_churned = int(selected.churned.sum())
+    total_exposure = float(selected.churned_mrr.sum())
+    overall_rate = total_churned / total_customers if total_customers else 0.0
+    grouped = selected.groupby(dimension, observed=True, dropna=False).agg(
+        customers=("customers", "sum"),
+        churned=("churned", "sum"),
+        churned_mrr=("churned_mrr", "sum"),
+    ).reset_index().rename(columns={dimension: "segment"})
+    grouped["churn_rate"] = grouped.churned.div(grouped.customers.where(grouped.customers.ne(0)))
+    intervals = grouped.apply(lambda row: wilson_interval(int(row.churned), int(row.customers)), axis=1)
+    grouped["wilson_low"] = [value[0] for value in intervals]
+    grouped["wilson_high"] = [value[1] for value in intervals]
+    grouped["lift"] = grouped.churn_rate.div(overall_rate) if overall_rate else 0.0
+    grouped["exposure_share"] = grouped.churned_mrr.div(total_exposure) if total_exposure else 0.0
+    hidden = int(grouped.customers.lt(min_customers).sum())
+    grouped = grouped.loc[grouped.customers.ge(min_customers)].sort_values("churn_rate", ascending=False).reset_index(drop=True)
+    return grouped, hidden, {"customers": total_customers, "churned": total_churned, "churned_mrr": total_exposure, "churn_rate": overall_rate}
+
+
 def cross_table(df: pd.DataFrame) -> pd.DataFrame:
     return (
         df.groupby(["Contract", "tenure_segment"], observed=True)
         .agg(customers=("customerID", "size"), churned=("churn_flag", "sum"), churn_rate=("churn_flag", "mean"))
         .reset_index()
+    )
+
+
+def network_tech_table(df: pd.DataFrame) -> pd.DataFrame:
+    return (
+        df.groupby(["network_type", "TechSupport"], observed=True)
+        .agg(customers=("churn_flag", "size"), churned=("churn_flag", "sum"))
+        .reset_index()
+        .assign(churn_rate=lambda table: table.churned / table.customers)
     )
 
 
@@ -91,6 +151,7 @@ def value_risk_matrix(df: pd.DataFrame) -> pd.DataFrame:
             customers=("customerID", "size"),
             churned=("churn_flag", "sum"),
             churn_rate=("churn_flag", "mean"),
+            avg_monthly_charge=("MonthlyCharges", "mean"),
             churned_mrr=("MonthlyCharges", lambda x: float(x[df.loc[x.index, "churn_flag"].eq(1)].sum())),
         )
         .reset_index()

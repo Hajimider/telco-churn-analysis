@@ -52,7 +52,10 @@ def export_results(
             "source_rows": len(df),
             "totalcharges_blank_filled": int(quality.loc[quality.check.eq("TotalCharges空字符串"), "count"].iloc[0]),
         },
-        "kpi": {k: float(kpi[k]) for k in ("churn_rate", "arpu", "mrr", "churned_mrr", "churned_mrr_share")},
+        "kpi": {
+            **{k: float(kpi[k]) for k in ("churn_rate", "arpu", "mrr", "churned_mrr", "churned_mrr_share")},
+            "monthly_fee_median": float(df.MonthlyCharges.median()),
+        },
         "strongest_dimension": {
             "name": str(top["dimension"]),
             "cramers_v": float(top["cramers_v"]),

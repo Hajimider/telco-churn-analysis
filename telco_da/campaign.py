@@ -34,6 +34,7 @@ def campaign_analysis(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
                 }
             )
         random_hits = n * total_churn / len(holdout)
+        random_low, random_high = wilson_interval(round(random_hits), n)
         rows.append(
             {
                 "capacity": capacity,
@@ -41,8 +42,8 @@ def campaign_analysis(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
                 "selected": n,
                 "hits": random_hits,
                 "hit_rate": total_churn / len(holdout),
-                "wilson_low": float("nan"),
-                "wilson_high": float("nan"),
+                "wilson_low": random_low,
+                "wilson_high": random_high,
                 "lift": 1.0,
             }
         )
