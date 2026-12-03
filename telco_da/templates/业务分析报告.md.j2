@@ -1,0 +1,24 @@
+﻿# Telco 客户流失业务分析
+
+结论：当前客户流失与合同、在网时长等分群存在横截面关联，可用流失月费敞口和价值风险矩阵辅助安排有限的挽留触达；这些结果不代表因果关系。
+
+## 关键结论
+
+- 数据覆盖 {{ s.dataset.customers }} 位客户，整体流失率为 {{ '%.1f'|format(s.kpi.churn_rate * 100) }}%，平均月费为 {{ '%.2f'|format(s.kpi.arpu) }}。
+- 分群关联度最高的维度为{{ s.strongest_dimension.name }}，Cramér's V 为 {{ '%.3f'|format(s.strongest_dimension.cramers_v) }}，Holm 校正后 p 值为 {{ '%.4g'|format(s.strongest_dimension.p_holm) }}。
+- 最大流失月费敞口分群为{{ s.largest_exposure_segment.dimension }}的{{ s.largest_exposure_segment.segment }}，月费敞口 {{ '%.2f'|format(s.largest_exposure_segment.churned_mrr) }}。
+
+## 分群结果
+
+仅展示样本量不少于 {{ s.method_notes.segment_min_n }} 的组，区间为 Wilson 95%：
+{% for row in segments %}
+- {{ row.dimension }}：{{ row.segment }}，样本 {{ row.customers }}，流失率 {{ '%.1f'|format(row.churn_rate * 100) }}%（{{ '%.1f'|format(row.wilson_low * 100) }}%–{{ '%.1f'|format(row.wilson_high * 100) }}%），Lift {{ '%.2f'|format(row.lift) }}。
+{% endfor %}
+
+## 建议动作
+
+先用小规模随机实验评估高价值高风险分群的外呼策略，再考虑扩展名额。挽留净收益表属于情景假设/假设值，非实测，不应视为已实现收益。
+
+## 局限
+
+本数据是横截面快照，相关性不说明因果；按在网月数绘制的流失率不是同期群留存曲线，也不是第 N 个月流失概率。分群仅报告样本量达到阈值的结果，多重比较使用 Holm 校正。

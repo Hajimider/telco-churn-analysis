@@ -1,0 +1,55 @@
+{
+  "dataset": {
+    "customers": 7043,
+    "churned": 1869,
+    "source_rows": 7043,
+    "totalcharges_blank_filled": 11
+  },
+  "kpi": {
+    "churn_rate": 0.2653698707936959,
+    "arpu": 64.76169246059918,
+    "mrr": 456116.6,
+    "churned_mrr": 139130.85,
+    "churned_mrr_share": 0.3050335155528214
+  },
+  "strongest_dimension": {
+    "name": "合同类型",
+    "cramers_v": 0.4101156965761409,
+    "p_holm": 5.276734470606052e-257
+  },
+  "largest_exposure_segment": {
+    "dimension": "合同 × 在网分段",
+    "segment": "Month-to-month × 0-6",
+    "churned_mrr": 49681.3,
+    "cumulative_share": 0.35708327807959206
+  },
+  "largest_quadrant": {
+    "name": "高价值高风险",
+    "customers": 1772,
+    "churn_rate": 0.5648984198645598
+  },
+  "high_value_high_risk": {
+    "customers": 1772,
+    "churn_rate": 0.5648984198645598,
+    "sample_size_mde_5pp_each_arm": 1559,
+    "sample_size_mde_8pp_each_arm": 611
+  },
+  "campaign_10pct_rule": {
+    "selected": 141,
+    "hits": 92,
+    "hit_rate": 0.6524822695035462,
+    "lift": 2.5752031308977497
+  },
+  "campaign_assumptions": {
+    "retain_months": 12,
+    "default_contact_cost": 50,
+    "default_success_rate": 0.3,
+    "label": "情景假设/假设值，非实测"
+  },
+  "method_notes": {
+    "cross_sectional": "横截面相关性，不作因果解释；在网曲线不是同期群留存",
+    "segment_min_n": 30,
+    "confidence_level": 0.95,
+    "multiple_testing": "Holm"
+  }
+}

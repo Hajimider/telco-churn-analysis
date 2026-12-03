@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "telco-churn-analysis"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["pandas", "numpy", "scipy", "scikit-learn", "pyarrow", "altair", "streamlit>=1.58,<2", "openpyxl", "jinja2", "python-dotenv", "PyMySQL"]
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+[tool.pytest.ini_options]
+markers = ["mysql: optional MySQL parity tests"]
