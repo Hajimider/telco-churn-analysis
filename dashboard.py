@@ -13,7 +13,6 @@ from telco_da.stats import sample_size_two_proportions
 
 OUT = Path(__file__).resolve().parent / "outputs"
 PAGES = ["总览", "分群诊断", "交叉与曲线", "价值风险矩阵", "挽留测算", "实验设计"]
-GLOBAL_RATE = 0.265
 st.set_page_config(page_title="电信客户留存分析", page_icon=":material/insights:", layout="wide")
 
 
@@ -44,7 +43,7 @@ def page_header(kicker: str, title: str, takeaway: str, badges: tuple[str, ...] 
 
 
 def money(value: float) -> str:
-    return f"${value:,.2f}"
+    return f"¥{value:,.2f}"
 
 
 def localize_segment(value: object) -> str:
@@ -80,7 +79,7 @@ with st.sidebar:
         st.caption("分析口径：横截面客户快照")
         st.badge("Wilson 95% CI", color="green")
     page = st.radio("页面导航", PAGES, key="page_navigation")
-st.markdown("""<style>#MainMenu{visibility:hidden}.stApp{font-variant-numeric:tabular-nums}.block-container{padding-top:2rem;padding-bottom:3rem;max-width:1440px}[data-testid="stAppDeployButton"]{display:none}.stAppDeployButton{display:none}.brand{font-weight:750;font-size:1.28rem;color:#176b63;padding:.35rem 0}[data-testid="stMetric"]{min-height:118px}</style>""", unsafe_allow_html=True)
+st.markdown("""<style>#MainMenu{visibility:hidden}.stApp{font-variant-numeric:tabular-nums}.block-container{padding-top:3.4rem;padding-bottom:3rem;max-width:1440px}[data-testid="stAppDeployButton"]{display:none}.stAppDeployButton{display:none}.brand{font-weight:750;font-size:1.28rem;color:#176b63;padding:.35rem 0}[data-testid="stMetric"]{min-height:118px}</style>""", unsafe_allow_html=True)
 
 if page == "总览":
     page_header("OVERVIEW / 总览", "客户流失总览", "合同类型与流失关联最强；数据描述关联，不代表干预因果。", (":green-badge[Holm 校正]", ":orange-badge[横截面快照]"))
@@ -98,7 +97,7 @@ if page == "总览":
         st.caption("Cramér's V 描述关联强度；显著性提示为 Holm 多重比较校正 p 值。")
     with right, st.container(border=True):
         st.subheader(":material/flag: 高风险分群速览")
-        top=load_data("segment_churn").query("customers >= 30").sort_values(["lift","churned_mrr"],ascending=False).head(5)
+        top=load_data("segment_churn").query("customers >= 30").sort_values(["lift","churned_mrr"],ascending=False).head(6)
         display=top[["dimension","segment","customers","churn_rate","lift"]].copy()
         display["segment"]=display.apply(lambda r:f"{r.dimension} · {localize_segment(r.segment)}",axis=1)
         display=display.rename(columns={"segment":"高风险分群","customers":"客户数","churn_rate":"流失率","lift":"相对整体倍数"}).drop(columns="dimension")
@@ -128,21 +127,21 @@ elif page == "分群诊断":
             view["segment_label"]=view.segment.map(localize_segment)
             if dimension == "网络类型":
                 view["segment_label"]=view["segment_label"].replace({"否":"无网络"})
-            view["风险"]=np.where(view.churn_rate.ge(GLOBAL_RATE),"高于整体","不高于整体")
+            view["风险"]=np.where(view.churn_rate.ge(float(summary["kpi"]["churn_rate"])),"高于整体","不高于整体")
             bars=alt.Chart(view).mark_bar(cornerRadiusEnd=3).encode(x=alt.X("churn_rate:Q",title="流失率",axis=alt.Axis(format="%")),y=alt.Y("segment_label:N",title=dimension,sort="-x"),color=alt.Color("风险:N",scale=alt.Scale(domain=["高于整体","不高于整体"],range=["#bf754e","#176b63"]),legend=alt.Legend(title="风险参照")),tooltip=[alt.Tooltip("segment_label:N",title="分组"),alt.Tooltip("customers:Q",title="客户数",format=","),alt.Tooltip("churned:Q",title="流失客户",format=","),alt.Tooltip("churn_rate:Q",title="流失率",format=".1%"),alt.Tooltip("wilson_low:Q",title="Wilson 下限",format=".1%"),alt.Tooltip("wilson_high:Q",title="Wilson 上限",format=".1%"),alt.Tooltip("lift:Q",title="相对整体倍数",format=".2f")])
             err=alt.Chart(view).mark_errorbar(color="#263238",ticks=True).encode(y=alt.Y("segment_label:N",sort="-x"),x=alt.X("wilson_low:Q",title="流失率"),x2=alt.X2("wilson_high:Q"))
-            ref=alt.Chart(pd.DataFrame({"rate":[GLOBAL_RATE]})).mark_rule(color="#2465ad",strokeDash=[5,4]).encode(x="rate:Q")
+            ref=alt.Chart(pd.DataFrame({"rate":[float(summary["kpi"]["churn_rate"])]})).mark_rule(color="#2465ad",strokeDash=[5,4]).encode(x="rate:Q")
             st.altair_chart(style_chart(bars+err+ref),width="stretch")
         with right,st.container(border=True):
             st.subheader(":material/payments: 流失月费敞口")
-            exposure=alt.Chart(view).mark_bar(cornerRadiusEnd=3,color="#bf754e").encode(x=alt.X("churned_mrr:Q",title="流失月费敞口",axis=alt.Axis(format="$~s")),y=alt.Y("segment_label:N",title=None,sort="-x"),tooltip=[alt.Tooltip("segment_label:N",title="分组"),alt.Tooltip("churned_mrr:Q",title="敞口",format="$,.2f"),alt.Tooltip("exposure_share:Q",title="筛选内敞口占比",format=".1%")])
+            exposure=alt.Chart(view).mark_bar(cornerRadiusEnd=3,color="#bf754e").encode(x=alt.X("churned_mrr:Q",title="流失月费敞口",axis=alt.Axis(format="~s",labelExpr="'¥' + format(datum.value, '~s')")),y=alt.Y("segment_label:N",title=None,sort="-x"),tooltip=[alt.Tooltip("segment_label:N",title="分组"),alt.Tooltip("churned_mrr:Q",title="敞口（¥）",format=",.2f"),alt.Tooltip("exposure_share:Q",title="筛选内敞口占比",format=".1%")])
             st.altair_chart(style_chart(exposure),width="stretch")
         table=view.copy()
         table["segment_label"]=table.segment.map(localize_segment)
         if dimension == "网络类型":
             table["segment_label"]=table["segment_label"].replace({"否":"无网络"})
         table=table.drop(columns=["segment","风险"],errors="ignore").rename(columns={"segment_label":"分组","customers":"客户数","churned":"流失人数","churn_rate":"流失率","wilson_low":"区间下限","wilson_high":"区间上限","lift":"相对筛选整体倍数","exposure_share":"敞口占比","churned_mrr":"流失月费敞口"})
-        st.dataframe(table,hide_index=True,width="stretch",column_config={"客户数":st.column_config.NumberColumn(format="%d"),"流失人数":st.column_config.NumberColumn(format="%d"),"流失率":st.column_config.ProgressColumn(format="percent",min_value=0,max_value=1),"区间下限":st.column_config.NumberColumn(format="percent"),"区间上限":st.column_config.NumberColumn(format="percent"),"相对整体倍数":st.column_config.NumberColumn(format="%.2f×"),"敞口占比":st.column_config.NumberColumn(format="percent"),"流失月费敞口":st.column_config.NumberColumn(format="$%.2f")})
+        st.dataframe(table,hide_index=True,width="stretch",column_config={"客户数":st.column_config.NumberColumn(format="%d"),"流失人数":st.column_config.NumberColumn(format="%d"),"流失率":st.column_config.ProgressColumn(format="percent",min_value=0,max_value=1),"区间下限":st.column_config.NumberColumn(format="percent"),"区间上限":st.column_config.NumberColumn(format="percent"),"相对整体倍数":st.column_config.NumberColumn(format="%.2f×"),"敞口占比":st.column_config.NumberColumn(format="percent"),"流失月费敞口":st.column_config.NumberColumn(format="¥%.2f")})
 
 elif page == "交叉与曲线":
     page_header("CROSS-SEGMENT / 交叉与曲线", "交叉结构与在网曲线", "合同与在网时长分段的流失水平不同；在网曲线是横截面观察，不是同期群留存。", (":orange-badge[横截面快照]",))
@@ -151,7 +150,7 @@ elif page == "交叉与曲线":
     cross["格内标签"]=cross.apply(lambda r:f"{r.churn_rate:.1%}\nN={int(r.customers):,}",axis=1)
     base=alt.Chart(cross).encode(x=alt.X("tenure_segment:N",title="在网时长分段",sort=["0-6","7-12","13-24","25-48","49+"]),y=alt.Y("合同展示:N",title="合同类型",sort=["月付","一年","两年"]))
     heat=base.mark_rect(cornerRadius=3).encode(color=alt.Color("churn_rate:Q",title="流失率",scale=alt.Scale(scheme="tealblues")),tooltip=[alt.Tooltip("合同展示:N",title="合同类型"),alt.Tooltip("tenure_segment:N",title="在网分段"),alt.Tooltip("customers:Q",title="客户数"),alt.Tooltip("churn_rate:Q",title="流失率",format=".1%")])
-    labels=base.mark_text(color="#263238",fontSize=12).encode(text="格内标签:N")
+    labels=base.mark_text(fontSize=12).encode(color=alt.condition(alt.datum.churn_rate >= cross.churn_rate.median(), alt.value("white"), alt.value("#263238")),text="格内标签:N")
     with st.container(border=True):
         st.subheader(":material/grid_on: 合同 × 在网分段")
         st.altair_chart(style_chart(heat+labels),width="stretch")
@@ -188,11 +187,11 @@ elif page == "价值风险矩阵":
         for name in quadrants:
             row=rows.get(name)
             st.metric(name,f"{row.customers:,} 人" if row else "0 人",border=True)
-    st.caption(" · ".join(f"{name}：流失率 {rows[name].churn_rate:.1%}，月費敞口 {money(rows[name].churned_mrr)}" for name in quadrants if name in rows))
+    st.caption(" · ".join(f"{name}：流失率 {rows[name].churn_rate:.1%}，月费敞口 {money(rows[name].churned_mrr)}" for name in quadrants if name in rows))
     with st.container(border=True):
         st.subheader(":material/bubble_chart: 象限客户分布")
         midx=float(summary["kpi"]["monthly_fee_median"]); midy=float(summary["kpi"]["churn_rate"])
-        points=alt.Chart(matrix).mark_circle(opacity=.8,stroke="#fffdf9",strokeWidth=2).encode(x=alt.X("avg_monthly_charge:Q",title="分群平均月费"),y=alt.Y("churn_rate:Q",title="分群流失率",axis=alt.Axis(format="%")),size=alt.Size("churned_mrr:Q",title="流失月费敞口",scale=alt.Scale(range=[250,1500])),color=alt.Color("quadrant:N",title="象限",scale=alt.Scale(range=["#176b63","#2465ad","#bf754e","#596560"])),tooltip=[alt.Tooltip("quadrant:N",title="象限"),alt.Tooltip("customers:Q",title="客户数"),alt.Tooltip("churned:Q",title="流失人数"),alt.Tooltip("avg_monthly_charge:Q",title="分群平均月费",format="$,.2f"),alt.Tooltip("churn_rate:Q",title="流失率",format=".1%"),alt.Tooltip("churned_mrr:Q",title="月费敞口",format="$,.2f")])
+        points=alt.Chart(matrix).mark_circle(opacity=.8,stroke="#fffdf9",strokeWidth=2).encode(x=alt.X("avg_monthly_charge:Q",title="分群平均月费"),y=alt.Y("churn_rate:Q",title="分群流失率",axis=alt.Axis(format="%")),size=alt.Size("churned_mrr:Q",title="流失月费敞口",scale=alt.Scale(range=[250,1500])),color=alt.Color("quadrant:N",title="象限",scale=alt.Scale(range=["#176b63","#2465ad","#bf754e","#596560"])),tooltip=[alt.Tooltip("quadrant:N",title="象限"),alt.Tooltip("customers:Q",title="客户数"),alt.Tooltip("churned:Q",title="流失人数"),alt.Tooltip("avg_monthly_charge:Q",title="分群平均月费（¥）",format=",.2f"),alt.Tooltip("churn_rate:Q",title="流失率",format=".1%"),alt.Tooltip("churned_mrr:Q",title="月费敞口（¥）",format=",.2f")])
         names=alt.Chart(matrix).mark_text(dx=8,dy=-8,fontSize=11,color="#263238").encode(x="avg_monthly_charge:Q",y="churn_rate:Q",text="quadrant:N")
         xr=alt.Chart(pd.DataFrame({"x":[midx]})).mark_rule(strokeDash=[5,4],color="#8b918d").encode(x="x:Q")
         yr=alt.Chart(pd.DataFrame({"y":[midy]})).mark_rule(strokeDash=[5,4],color="#8b918d").encode(y="y:Q")
@@ -206,12 +205,12 @@ elif page == "价值风险矩阵":
     seg["累计敞口占比"]=seg.churned_mrr.cumsum()/seg.churned_mrr.sum()
     with st.container(border=True):
         st.subheader(":material/stacked_bar_chart: 分组月费敞口帕累托")
-        bars=alt.Chart(seg).mark_bar(color="#176b63").encode(x=alt.X("segment_label:N",title="分组",sort="-y",axis=alt.Axis(labelAngle=-35)),y=alt.Y("churned_mrr:Q",title="流失月费敞口",axis=alt.Axis(format="$~s")),tooltip=[alt.Tooltip("segment_label:N",title="分组"),alt.Tooltip("customers:Q",title="客户数"),alt.Tooltip("churned_mrr:Q",title="月费敞口",format="$,.2f")])
+        bars=alt.Chart(seg).mark_bar(color="#176b63").encode(x=alt.X("segment_label:N",title="分组",sort="-y",axis=alt.Axis(labelAngle=-35)),y=alt.Y("churned_mrr:Q",title="流失月费敞口",axis=alt.Axis(format="~s",labelExpr="'¥' + format(datum.value, '~s')")),tooltip=[alt.Tooltip("segment_label:N",title="分组"),alt.Tooltip("customers:Q",title="客户数"),alt.Tooltip("churned_mrr:Q",title="月费敞口（¥）",format=",.2f")])
         cum=alt.Chart(seg).mark_line(point=True,color="#bf754e",strokeWidth=2).encode(x=alt.X("segment_label:N",sort="-y"),y=alt.Y("累计敞口占比:Q",title="累计敞口占比",axis=alt.Axis(format="%",orient="right"),scale=alt.Scale(domain=[0,1])),tooltip=[alt.Tooltip("segment_label:N",title="分组"),alt.Tooltip("累计敞口占比:Q",format=".1%",title="累计敞口占比")])
         threshold=alt.Chart(pd.DataFrame({"threshold":[.8]})).mark_rule(color="#2465ad",strokeDash=[5,4]).encode(y="threshold:Q")
         st.altair_chart(style_chart(alt.layer(bars,cum,threshold).resolve_scale(y="independent")),width="stretch")
     tab=seg[["segment_label","customers","churned","churn_rate","wilson_low","wilson_high","lift","churned_mrr","累计敞口占比"]].rename(columns={"segment_label":"分组","customers":"客户数","churned":"流失人数","churn_rate":"流失率","wilson_low":"区间下限","wilson_high":"区间上限","lift":"相对整体倍数","churned_mrr":"流失月费敞口"})
-    st.dataframe(tab,hide_index=True,width="stretch",column_config={"客户数":st.column_config.NumberColumn(format="%d"),"流失人数":st.column_config.NumberColumn(format="%d"),"流失率":st.column_config.NumberColumn(format="percent"),"区间下限":st.column_config.NumberColumn(format="percent"),"区间上限":st.column_config.NumberColumn(format="percent"),"相对整体倍数":st.column_config.NumberColumn(format="%.2f×"),"流失月费敞口":st.column_config.NumberColumn(format="$%.2f"),"累计敞口占比":st.column_config.ProgressColumn(format="percent",min_value=0,max_value=1)})
+    st.dataframe(tab,hide_index=True,width="stretch",column_config={"客户数":st.column_config.NumberColumn(format="%d"),"流失人数":st.column_config.NumberColumn(format="%d"),"流失率":st.column_config.NumberColumn(format="percent"),"区间下限":st.column_config.NumberColumn(format="percent"),"区间上限":st.column_config.NumberColumn(format="percent"),"相对整体倍数":st.column_config.NumberColumn(format="%.2f×"),"流失月费敞口":st.column_config.NumberColumn(format="¥%.2f"),"累计敞口占比":st.column_config.ProgressColumn(format="percent",min_value=0,max_value=1)})
 
 elif page == "挽留测算":
     page_header("RETENTION SCENARIOS / 挽留测算", "挽留资源情景测算", "名额、成本、成功率与留存月数改变时，按固定 holdout 命中数与 ARPU 计算情景收益；不是实测。", (":orange-badge[情景假设 / 假设值，非实测]",))
@@ -235,11 +234,11 @@ elif page == "挽留测算":
         bars=alt.Chart(cap).mark_bar(cornerRadiusEnd=4).encode(x=alt.X("hit_rate:Q",title="命中流失比例",axis=alt.Axis(format="%")),y=alt.Y("method:N",title="触达策略",sort="-x"),color=alt.Color("method:N",legend=None,scale=alt.Scale(range=["#176b63","#bf754e","#596560"])),tooltip=["method:N","selected:Q","hits:Q",alt.Tooltip("hit_rate:Q",format=".1%"),alt.Tooltip("wilson_low:Q",format=".1%"),alt.Tooltip("wilson_high:Q",format=".1%")])
         err=alt.Chart(cap.dropna(subset=["wilson_low","wilson_high"])).mark_errorbar(color="#263238").encode(y=alt.Y("method:N",sort="-x"),x=alt.X("wilson_low:Q",title="命中流失比例"),x2=alt.X2("wilson_high:Q"))
         st.altair_chart(style_chart(bars+err),width="stretch")
-    grid=scenario_data.loc[np.isclose(scenario_data.capacity,capacity)].copy(); grid["实时净收益"]=grid.expected_retained*arpu*months-grid.selected*grid.contact_cost
+    grid=scenario_data.loc[np.isclose(scenario_data.capacity,capacity)].copy(); grid["实时净收益"]=grid.expected_retained*arpu*months-grid.selected*grid.contact_cost; grid["净收益标签"]=grid["实时净收益"].map(money)
     with st.container(border=True):
         st.subheader(":material/grid_view: 触达成本 × 成功率情景净收益")
-        heat=alt.Chart(grid).mark_rect(stroke="#fffdf9",strokeWidth=2).encode(x=alt.X("contact_cost:O",title="单次触达成本",axis=alt.Axis(labelExpr="'$' + datum.label")),y=alt.Y("success_rate:O",title="成功率假设",axis=alt.Axis(format="%")),color=alt.Color("实时净收益:Q",title="净收益",scale=alt.Scale(scheme="tealblues")),tooltip=[alt.Tooltip("contact_cost:Q",title="触达成本",format="$,.0f"),alt.Tooltip("success_rate:Q",title="成功率",format=".0%"),alt.Tooltip("实时净收益:Q",title="净收益",format="$,.2f")])
-        labels=alt.Chart(grid).mark_text(fontSize=11,color="#263238").encode(x="contact_cost:O",y="success_rate:O",text=alt.Text("实时净收益:Q",format="$,.0f"))
+        heat=alt.Chart(grid).mark_rect(stroke="#fffdf9",strokeWidth=2).encode(x=alt.X("contact_cost:O",title="单次触达成本",axis=alt.Axis(labelExpr="'¥' + datum.label")),y=alt.Y("success_rate:O",title="成功率假设",axis=alt.Axis(format="%")),color=alt.Color("实时净收益:Q",title="净收益",scale=alt.Scale(scheme="tealblues")),tooltip=[alt.Tooltip("contact_cost:Q",title="触达成本（¥）",format=",.0f"),alt.Tooltip("success_rate:Q",title="成功率",format=".0%"),alt.Tooltip("实时净收益:Q",title="净收益（¥）",format=",.2f")])
+        labels=alt.Chart(grid).mark_text(fontSize=11).encode(x="contact_cost:O",y="success_rate:O",color=alt.condition(alt.datum['实时净收益'] >= grid['实时净收益'].median(), alt.value("white"), alt.value("#263238")),text="净收益标签:N")
         st.altair_chart(style_chart(heat+labels),width="stretch")
     st.caption("规则与经验策略的命中率来自固定 holdout；随机策略为数学期望，其区间按同容量样本量作 Wilson 近似。触达成本、成功率和留存月数均为情景假设/假设值，非实测。")
 

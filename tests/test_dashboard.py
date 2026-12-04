@@ -54,7 +54,7 @@ def test_page2_cube_cross_filter_and_all_selected_equivalence():
     app.run()
     assert not app.exception
     assert app.metric[0].value == f"{totals['customers']:,}"
-    assert app.metric[2].value == f"${totals['churned_mrr']:,.2f}"
+    assert app.metric[2].value == f"\u00a5{totals['churned_mrr']:,.2f}"
     assert app.metric[0].value != f"{int(cube.customers.sum()):,}"
 
 
@@ -90,12 +90,12 @@ def test_page5_retention_months_recalculates_scenario_net_value():
     success = 0.3
     arpu = summary["kpi"]["arpu"]
     expected = row.hits * success * arpu * 12 - row.selected * cost
-    assert app.metric[2].value == f"${expected:,.2f}"
+    assert app.metric[2].value == f"\u00a5{expected:,.2f}"
     app.slider(key="retention_months").set_value(24)
     app.run()
     doubled = row.hits * success * arpu * 24 - row.selected * cost
     assert not app.exception
-    assert app.metric[2].value == f"${doubled:,.2f}"
+    assert app.metric[2].value == f"\u00a5{doubled:,.2f}"
     assert doubled != expected
 
 
@@ -112,3 +112,10 @@ def test_template_outputs_match_summary():
     assert str(summary["dataset"]["customers"]) in report and str(summary["dataset"]["customers"]) in readme
     assert summary["strongest_dimension"]["name"] in report and summary["strongest_dimension"]["name"] in interview
     assert (ROOT / "outputs" / "telco_analysis.xlsx").exists()
+
+
+def test_dashboard_currency_and_copy_are_consistent():
+    source = (ROOT / "dashboard.py").read_text(encoding="utf-8")
+    assert "$" not in source
+    assert "\u8cbb" not in source
+    assert len(PAGES) == 6
