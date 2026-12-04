@@ -11,3 +11,6 @@ line-length = 120
 target-version = "py310"
 [tool.pytest.ini_options]
 markers = ["mysql: optional MySQL parity tests"]
+
+[tool.setuptools.packages.find]
+include = ["telco_da*"]
