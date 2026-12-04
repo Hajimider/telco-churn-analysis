@@ -3,6 +3,8 @@ import math
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2_contingency, mannwhitneyu
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
 
 
 def wilson_interval(successes: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
@@ -55,4 +57,27 @@ def mann_whitney_charges(df: pd.DataFrame) -> dict[str, float]:
     yes = df.loc[df.churn_flag.eq(1), "MonthlyCharges"]
     no = df.loc[df.churn_flag.eq(0), "MonthlyCharges"]
     stat, pvalue = mannwhitneyu(yes, no, alternative="two-sided")
-    return {"u_statistic": float(stat), "p_value": float(pvalue)}
+    return {"churned_median": float(yes.median()), "retained_median": float(no.median()), "u_statistic": float(stat), "p_value": float(pvalue)}
+
+
+def driver_odds_ratios(df: pd.DataFrame) -> pd.DataFrame:
+    features = df[["Contract", "tenure", "MonthlyCharges", "SeniorCitizen", "Partner", "Dependents", "InternetService", "OnlineSecurity", "TechSupport", "PaperlessBilling", "PaymentMethod"]].copy()
+    features = pd.get_dummies(features, dtype=float)
+    labels = {
+        "Contract": "合同", "SeniorCitizen": "老年客户", "Partner": "伴侣", "Dependents": "家属",
+        "InternetService": "网络类型", "OnlineSecurity": "在线安全", "TechSupport": "技术支持",
+        "PaperlessBilling": "无纸化账单", "PaymentMethod": "支付方式",
+    }
+    values = {"Month-to-month": "月付", "One year": "一年", "Two year": "两年", "Yes": "是", "No": "否", "Fiber optic": "光纤", "DSL": "DSL", "Electronic check": "电子支票", "Mailed check": "邮寄支票", "Bank transfer (automatic)": "自动银行转账", "Credit card (automatic)": "自动信用卡"}
+    names = []
+    for column in features.columns:
+        for key, label in labels.items():
+            if column.startswith(key + "_"):
+                names.append(f"{label}：{values.get(column[len(key) + 1:], column[len(key) + 1:])}")
+                break
+        else:
+            names.append({"tenure": "在网月数", "MonthlyCharges": "月费", "SeniorCitizen": "老年客户"}.get(column, column))
+    x = StandardScaler().fit_transform(features)
+    model = LogisticRegression(penalty="l2", solver="lbfgs", max_iter=1000, random_state=42)
+    model.fit(x, df["churn_flag"])
+    return pd.DataFrame({"feature": names, "standardized_coefficient": model.coef_[0], "odds_ratio": np.exp(model.coef_[0])}).sort_values("odds_ratio", ascending=False).reset_index(drop=True)

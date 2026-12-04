@@ -119,3 +119,14 @@ def test_dashboard_currency_and_copy_are_consistent():
     assert "$" not in source
     assert "\u8cbb" not in source
     assert len(PAGES) == 6
+
+
+def test_overview_exposes_mann_whitney_and_odds_ratio_crosscheck():
+    summary = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))
+    test = summary["monthly_charges_test"]
+    assert test["churned_median"] > 0 and test["retained_median"] > 0
+    assert test["u_statistic"] > 0 and 0 <= test["p_value"] <= 1
+    assert summary["driver_odds_ratios"]["top_positive"]
+    assert summary["driver_odds_ratios"]["top_negative"]
+    app = open_page("总览")
+    assert not app.exception

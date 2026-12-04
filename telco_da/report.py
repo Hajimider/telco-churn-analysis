@@ -7,7 +7,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from .config import DOCS, OUTPUTS
 from .segments import DIMENSIONS
-from .stats import dimension_tests, sample_size_two_proportions
+from .stats import dimension_tests, driver_odds_ratios, mann_whitney_charges, sample_size_two_proportions
 
 
 def export_results(
@@ -33,6 +33,7 @@ def export_results(
     }
     for name, data in results.items():
         data.to_csv(OUTPUTS / f"{name}.csv", index=False, encoding="utf-8-sig")
+    extras["driver_odds_ratios"] = driver_odds_ratios(df)
     for name, data in extras.items():
         data.to_csv(OUTPUTS / f"{name}.csv", index=False, encoding="utf-8-sig")
     kpi = results["01_kpi_overview"].iloc[0].to_dict()
@@ -44,6 +45,8 @@ def export_results(
     quadrant_rate = float(high_risk.iloc[0].churn_rate) if len(high_risk) else 0.0
     n_5 = sample_size_two_proportions(quadrant_rate, max(0.001, quadrant_rate - 0.05))
     n_8 = sample_size_two_proportions(quadrant_rate, max(0.001, quadrant_rate - 0.08))
+    mw = mann_whitney_charges(df)
+    drivers = extras["driver_odds_ratios"]
     rules = extras["campaign_capacity"].query("method == '规则分组打分' and capacity == 0.1").iloc[0]
     summary = {
         "dataset": {
@@ -56,6 +59,8 @@ def export_results(
             **{k: float(kpi[k]) for k in ("churn_rate", "arpu", "mrr", "churned_mrr", "churned_mrr_share")},
             "monthly_fee_median": float(df.MonthlyCharges.median()),
         },
+        "monthly_charges_test": mw,
+        "driver_odds_ratios": {"top_positive": drivers.nlargest(5, "standardized_coefficient").to_dict("records"), "top_negative": drivers.nsmallest(5, "standardized_coefficient").to_dict("records")},
         "strongest_dimension": {
             "name": str(top["dimension"]),
             "cramers_v": float(top["cramers_v"]),
@@ -124,6 +129,7 @@ def export_results(
     )
     report = env.get_template("业务分析报告.md.j2").render(
         s=summary,
+        monthly_charges_test=mw,
         segments=extras["segment_churn"]
         .query("customers >= 30")
         .sort_values("lift", ascending=False)

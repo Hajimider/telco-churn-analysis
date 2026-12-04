@@ -4,9 +4,15 @@
 
 ## 关键结论
 
-- 数据覆盖 {{ s.dataset.customers }} 位客户，整体流失率为 {{ '%.1f'|format(s.kpi.churn_rate * 100) }}%，平均月费为 {{ '%.2f'|format(s.kpi.arpu) }}。
+- 数据覆盖 {{ s.dataset.customers }} 位客户，整体流失率为 {{ '%.1f'|format(s.kpi.churn_rate * 100) }}%，平均月费为 ¥{{ '%.2f'|format(s.kpi.arpu) }}。
 - 分群关联度最高的维度为{{ s.strongest_dimension.name }}，Cramér's V 为 {{ '%.3f'|format(s.strongest_dimension.cramers_v) }}，Holm 校正后 p 值为 {{ '%.4g'|format(s.strongest_dimension.p_holm) }}。
-- 最大流失月费敞口分群为{{ s.largest_exposure_segment.dimension }}的{{ s.largest_exposure_segment.segment }}，月费敞口 {{ '%.2f'|format(s.largest_exposure_segment.churned_mrr) }}。
+- 最大流失月费敞口分群为{{ s.largest_exposure_segment.dimension }}的{{ s.largest_exposure_segment.segment }}，月费敞口 ¥{{ '%.2f'|format(s.largest_exposure_segment.churned_mrr) }}。
+
+## 月费差异与多变量交叉印证
+
+流失客户月费中位数为 ¥{{ '%.2f'|format(s.monthly_charges_test.churned_median) }}，未流失客户为 ¥{{ '%.2f'|format(s.monthly_charges_test.retained_median) }}；Mann–Whitney U={{ '%.0f'|format(s.monthly_charges_test.u_statistic) }}，p={{ '%.4g'|format(s.monthly_charges_test.p_value) }}。
+
+L2 逻辑回归 Odds Ratio 为单模型相关性交叉印证，不解释为因果效应，详见工作簿 `driver_odds_ratios`。
 
 ## 分群结果
 
@@ -17,7 +23,7 @@
 
 ## 建议动作
 
-先用小规模随机实验评估高价值高风险分群的外呼策略，再考虑扩展名额。挽留净收益表属于情景假设/假设值，非实测，不应视为已实现收益。
+月费、触达成本与挽留测算统一按人民币（¥）口径展示。先用小规模随机实验评估高价值高风险分群的外呼策略，再考虑扩展名额。挽留净收益表属于情景假设/假设值，非实测，不应视为已实现收益。
 
 ## 局限
 

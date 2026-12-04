@@ -13,6 +13,68 @@
     "churned_mrr_share": 0.3050335155528214,
     "monthly_fee_median": 70.35
   },
+  "monthly_charges_test": {
+    "churned_median": 79.65,
+    "retained_median": 64.42500000000001,
+    "u_statistic": 6003125.5,
+    "p_value": 3.311627651988584e-54
+  },
+  "driver_odds_ratios": {
+    "top_positive": [
+      {
+        "feature": "月费",
+        "standardized_coefficient": 0.32358871666333333,
+        "odds_ratio": 1.3820787642456935
+      },
+      {
+        "feature": "合同：月付",
+        "standardized_coefficient": 0.2942831333651409,
+        "odds_ratio": 1.342163861245704
+      },
+      {
+        "feature": "网络类型：光纤",
+        "standardized_coefficient": 0.15061913303812924,
+        "odds_ratio": 1.1625537954192227
+      },
+      {
+        "feature": "在线安全：否",
+        "standardized_coefficient": 0.1324577904561417,
+        "odds_ratio": 1.1416308273557023
+      },
+      {
+        "feature": "支付方式：电子支票",
+        "standardized_coefficient": 0.13012444480099214,
+        "odds_ratio": 1.1389701134147523
+      }
+    ],
+    "top_negative": [
+      {
+        "feature": "在网月数",
+        "standardized_coefficient": -0.7712077566603992,
+        "odds_ratio": 0.46245419875127414
+      },
+      {
+        "feature": "合同：两年",
+        "standardized_coefficient": -0.3159355087935513,
+        "odds_ratio": 0.7291064696072919
+      },
+      {
+        "feature": "网络类型：DSL",
+        "standardized_coefficient": -0.09959425177327577,
+        "odds_ratio": 0.9052046287063027
+      },
+      {
+        "feature": "无纸化账单：否",
+        "standardized_coefficient": -0.09114928569782636,
+        "odds_ratio": 0.9128814205865167
+      },
+      {
+        "feature": "在线安全：是",
+        "standardized_coefficient": -0.08574133209637075,
+        "odds_ratio": 0.9178316140966649
+      }
+    ]
+  },
   "strongest_dimension": {
     "name": "合同类型",
     "cramers_v": 0.4101156965761409,
