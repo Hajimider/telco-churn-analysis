@@ -89,6 +89,20 @@ def export_results(
             "hit_rate": float(rules.hit_rate),
             "lift": float(rules.lift),
         },
+        "dimension_tests": extras["dimension_tests"].to_dict("records"),
+        "top_risk_segments": extras["segment_churn"]
+        .query("customers >= 30")
+        .sort_values(["lift", "churned_mrr"], ascending=False)
+        .head(6)
+        .to_dict("records"),
+        "pareto_top": extras["pareto_exposure"].head(6).to_dict("records"),
+        "value_risk_quadrants": extras["value_risk_matrix"]
+        .sort_values("churned_mrr", ascending=False)
+        .to_dict("records"),
+        "campaign_capacities": extras["campaign_capacity"].to_dict("records"),
+        "campaign_10pct_scenarios": extras["campaign_scenarios"]
+        .query("capacity == 0.1")
+        .to_dict("records"),
         "campaign_assumptions": {
             "retain_months": 12,
             "default_contact_cost": 50,
