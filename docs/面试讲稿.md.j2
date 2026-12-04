@@ -1,21 +1,29 @@
 ﻿# 面试讲稿
 
-## 项目介绍
+## 两分钟项目介绍
 
-这是一个分析电信客户流失的项目。数据包含 {{ s.dataset.customers }} 位客户，观测流失率 {{ '%.1f'|format(s.kpi.churn_rate*100) }}%。我完成数据质量检查、指标口径、SQL 分群、月费敞口分析、区间估计、多重比较校正、情景测算和实验设计。结果代表横截面关联，不代表因果；收益为假设值，非实测。
+我在电信客户流失这个项目里，重点解决的是“客服外呼名额有限时，排期先后怎么定才划算”。手头这份 {{ s.dataset.customers }} 人的公开电信数据整体流失率是 {{ '%.1f'|format(s.kpi.churn_rate * 100) }}%，但不同客群差异很大，比如仅“月付合同 × 在网 0 到 6 个月”这一群人就占掉了全部流失月费敞口的 {{ '%.1f'|format(s.largest_exposure_segment.cumulative_share * 100) }}%（¥{{ '{:,.2f}'.format(s.largest_exposure_segment.churned_mrr) }}）。
 
-## 常见追问
+在流程上，我先补全了 11 位 `tenure = 0` 新客的 `TotalCharges` 空值并记录在质量表里，再用 Python 做好分段特征、跑通 SQLite 和 MySQL 兼容的 7 份 SQL 聚合查询，并把统计检验全串起来：用 Cramér's V 加 Holm 校正给 9 个维度排序（最强的是{{ s.strongest_dimension.name }}，V = {{ '%.3f'|format(s.strongest_dimension.cramers_v) }}），用 Mann–Whitney U 验证了流失客户月费中位数确实更高（¥{{ '%.2f'|format(s.monthly_charges_test.churned_median) }} vs ¥{{ '%.2f'|format(s.monthly_charges_test.retained_median) }}），还用单模型 L2 逻辑回归的 Odds Ratio 交叉核对了正负向驱动因子。最后我在 8:2 留出集上做了 10% 容量测算（命中 {{ s.campaign_10pct_rule.hits }} / {{ s.campaign_10pct_rule.selected }} 人，Lift = {{ '%.2f'|format(s.campaign_10pct_rule.lift) }}），并为“高价值高风险”象限设计了 90 天 A/B 挽留实验样本量方案。
 
-**为什么使用 Lift？** Lift 将分群流失率与整体流失率比较，表达相对强度；仍需同时查看样本量、区间和触达成本。
+## 高频追问与回答要点
 
-**Wilson 区间是什么？** 二项比例的一种区间估计方法。本项目按 {{ s.method_notes.confidence_level*100|int }}% 置信水平报告，以降低小样本比例估计的不稳定性。
+### 1. 为什么用 Lift，不直接按绝对流失率拍优先级？
 
-**横截面数据能否说明因果？** 不能。它只能描述当前快照中的关联，干预效果需通过随机实验评估。
+绝对流失率只反映单个群体自身有多容易走，看不出它比大盘高出多少。Lift 直接拿分群流失率除以大盘 {{ '%.1f'|format(s.kpi.churn_rate * 100) }}%，能快速横向拉齐不同维度的风险倍数；但实际排期时我不会单看 Lift，必须同时看样本量是不是至少 {{ s.method_notes.segment_min_n }} 人、月费敞口大不大，以及触达成本划不划算。
 
-**结构效应与费率效应如何拆解？** 总变化可拆成群体占比变化造成的结构项，以及组内指标变化造成的费率项，并检查分项和等于总变化。
+### 2. Wilson 区间的作用是什么，为什么不用普通正态近似？
 
-**为什么要留出验证集？** 避免在同一批样本上制定并评估规则造成信息泄漏。项目先在训练部分计算分组风险分，再在留出部分比较命中表现；这仍不等同实验。
+样本量小或者比例贴近 0、1 的时候，普通正态近似算出来的置信区间容易出现负数或者超出 100% 的失真。Wilson 区间把中心值和半宽向样本量加权收缩，小样本下更稳健，所以我在项目里给所有分群流失率都配了 Wilson {{ s.method_notes.confidence_level * 100 | int }}% 区间。
 
-## 结果
+### 3. 横截面数据里合同类型和流失率相关很强，能说“推两年期合同就能降低流失”吗？
 
-关联度最高的维度为{{ s.strongest_dimension.name }}，Cramér's V 为 {{ '%.3f'|format(s.strongest_dimension.cramers_v) }}。留出集名额为十分之一时，规则分组命中 {{ s.campaign_10pct_rule.hits }} 位流失客户，Lift 为 {{ '%.2f'|format(s.campaign_10pct_rule.lift) }}；这是离线观察，不代表挽留效果。
+不能这么说。横截面快照只能看到“签两年合同的人当前流失率低”，因为本来就打算长期使用的老用户更愿意签长约，这里存在明显的自选择偏差。要想证明外呼送券或引导转长约真的有效，必须用随机对照实验看干预后的真实留存差。
+
+### 4. 怎么看留出集 10% 容量命中 {{ s.campaign_10pct_rule.hits }} 人和情景净收益？
+
+首先这只是离线历史样本上的排序回放，分组流失率只在 80% 训练部分算，再去 20% 留出集排序，避免数据泄漏，命中率 {{ '%.1f'|format(s.campaign_10pct_rule.hit_rate * 100) }}%（Lift {{ '%.2f'|format(s.campaign_10pct_rule.lift) }}）说明分层确实有区分度。但测算出来的收益带了 50 元触达成本、30% 挽留成功率和 12 个月留存的情景假设，真上线能挽留多少人，要以实验组和对照组的真实转化差为准。
+
+### 5. 如果真要在高价值高风险象限做实验，现有客户够不够？
+
+该象限一共 {{ s.high_value_high_risk.customers }} 人，历史流失率 {{ '%.1f'|format(s.high_value_high_risk.churn_rate * 100) }}%。按 1:1 均分、α=0.05、功效 0.80 算，想检测 8 个百分点的绝对下降，每组需 {{ s.high_value_high_risk.sample_size_mde_8pp_each_arm }} 人（合计 {{ s.high_value_high_risk.sample_size_mde_8pp_each_arm * 2 }} 人），现有规模够用；但如果预期效果只有 5 个百分点，每组就要 {{ s.high_value_high_risk.sample_size_mde_5pp_each_arm }} 人（合计 {{ s.high_value_high_risk.sample_size_mde_5pp_each_arm * 2 }} 人），当前单期池子就不够，需要拉长入组周期或者合并相邻高风险分群。
