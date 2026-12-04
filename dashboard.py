@@ -51,18 +51,20 @@ def localize_segment(value: object) -> str:
     return labels.get(str(value), str(value))
 
 
-def metric_row(items: list[tuple[str, str, str]]) -> None:
+def metric_row(items: list[tuple[str, str, str, str] | tuple[str, str, str, str, str]]) -> None:
     with st.container(horizontal=True, gap="small"):
-        for label, value, note in items:
-            st.metric(label, value, delta=note, delta_color="off", delta_arrow="off", border=True)
+        for item in items:
+            label, value, note, color = item[:4]
+            arrow = item[4] if len(item) == 5 else "off"
+            st.metric(label, value, delta=note, delta_color=color, delta_arrow=arrow, border=True)
 
 
-def overview_metrics(summary: dict) -> list[tuple[str, str, str]]:
+def overview_metrics(summary: dict) -> list[tuple[str, str, str, str, str]]:
     k = summary["kpi"]
-    return [("客户数", f"{summary['dataset']['customers']:,}", "横截面客户样本"),
-            ("流失率", f"{k['churn_rate']:.1%}", "横截面比例"),
-            ("平均月费 ARPU", money(k["arpu"]), "每位客户月均"),
-            ("流失月费敞口占比", f"{k['churned_mrr_share']:.1%}", "流失客户月费 / 总月费")]
+    return [("客户数", f"{summary['dataset']['customers']:,}", "横截面客户样本", "primary", "off"),
+            ("流失率", f"{k['churn_rate']:.1%}", "横截面比例", "orange", "off"),
+            ("平均月费 ARPU", money(k["arpu"]), "每位客户月均", "blue", "off"),
+            ("流失月费敞口占比", f"{k['churned_mrr_share']:.1%}", "流失客户月费 / 总月费", "red", "off")]
 
 
 if not OUT.exists() or not (OUT / "summary.json").exists():
@@ -130,7 +132,7 @@ elif page == "分群诊断":
     dimension=st.selectbox("分析维度",list(DIMENSIONS),key="segment_dimension")
     view,hidden,total=aggregate_cube(cube,DIMENSIONS[dimension],{"Contract":contract,"network_type":network,"tenure_segment":tenure})
     rate=total["churn_rate"]
-    metric_row([("筛选客户数",f"{total['customers']:,}","当前范围"),("筛选流失率",f"{rate:.1%}","当前范围"),("流失月费敞口",money(total["churned_mrr"]),"流失客户月费合计"),("可见分组",f"{len(view):,}",f"隐藏小样本 {hidden} 组")])
+    metric_row([("筛选客户数",f"{total['customers']:,}","当前范围","primary","off"),("筛选流失率",f"{rate:.1%}","当前范围","red" if rate > float(summary["kpi"]["churn_rate"]) else "green","off"),("流失月费敞口",money(total["churned_mrr"]),"流失客户月费合计","orange","off"),("可见分组",f"{len(view):,}",f"隐藏小样本 {hidden} 组","blue","off")])
     if view.empty:
         st.warning("当前筛选范围没有客户数不少于 30 的分组。")
     else:
@@ -195,15 +197,15 @@ elif page == "交叉与曲线":
 elif page == "价值风险矩阵":
     page_header("VALUE & RISK / 价值风险", "价值与风险矩阵", "高价值、高风险象限用于定位优先分析群体；价值按月费中位数分层，风险按分群流失率判断。", (":orange-badge[横截面快照]",))
     matrix=load_data("value_risk_matrix")
-    quadrants=["高价值高风险","高价值低风险","低价值高风险","低价值低风险"]
+    quadrants=[("高价值高风险","red"),("高价值低风险","blue"),("低价值高风险","orange"),("低价值低风险","green")]
     rows={r.quadrant:r for r in matrix.itertuples()}
-    for col,name in zip(st.columns(4),quadrants):
+    for col,(name,color) in zip(st.columns(4),quadrants):
         row=rows.get(name)
-        col.metric(name,f"{row.customers:,} 人" if row else "0 人",delta=f"流失率{row.churn_rate:.1%} · 敞口 ¥{row.churned_mrr / 1000:.1f}k" if row else "流失率0% · 敞口 ¥0.0k",delta_color="off",delta_arrow="off",border=True)
+        col.metric(name,f"{row.customers:,} 人" if row else "0 人",delta=f"流失率{row.churn_rate:.1%} · 敞口 ¥{row.churned_mrr / 1000:.1f}k" if row else "流失率0% · 敞口 ¥0.0k",delta_color=color,delta_arrow="off",border=True)
     with st.container(border=True):
         st.subheader(":material/bubble_chart: 象限客户分布")
         midx=float(summary["kpi"]["monthly_fee_median"]); midy=float(summary["kpi"]["churn_rate"])
-        points=alt.Chart(matrix).mark_circle(opacity=.8,stroke="#fffdf9",strokeWidth=2).encode(x=alt.X("avg_monthly_charge:Q",title="分群平均月费",scale=alt.Scale(zero=False,padding=10)),y=alt.Y("churn_rate:Q",title="分群流失率",axis=alt.Axis(format="%")),size=alt.Size("churned_mrr:Q",title="流失月费敞口",scale=alt.Scale(range=[250,1500])),color=alt.Color("quadrant:N",title="象限",scale=alt.Scale(range=["#176b63","#2465ad","#bf754e","#596560"])),tooltip=[alt.Tooltip("quadrant:N",title="象限"),alt.Tooltip("customers:Q",title="客户数"),alt.Tooltip("churned:Q",title="流失人数"),alt.Tooltip("avg_monthly_charge:Q",title="分群平均月费（¥）",format=",.2f"),alt.Tooltip("churn_rate:Q",title="流失率",format=".1%"),alt.Tooltip("churned_mrr:Q",title="月费敞口（¥）",format=",.2f")])
+        points=alt.Chart(matrix).mark_circle(opacity=.8,stroke="#fffdf9",strokeWidth=2).encode(x=alt.X("avg_monthly_charge:Q",title="分群平均月费",scale=alt.Scale(zero=False,padding=10)),y=alt.Y("churn_rate:Q",title="分群流失率",axis=alt.Axis(format="%")),size=alt.Size("churned_mrr:Q",title="流失月费敞口",scale=alt.Scale(range=[250,1500])),color=alt.Color("quadrant:N",title="象限",scale=alt.Scale(range=["#176b63","#2465ad","#bf754e","#3f7456"])),tooltip=[alt.Tooltip("quadrant:N",title="象限"),alt.Tooltip("customers:Q",title="客户数"),alt.Tooltip("churned:Q",title="流失人数"),alt.Tooltip("avg_monthly_charge:Q",title="分群平均月费（¥）",format=",.2f"),alt.Tooltip("churn_rate:Q",title="流失率",format=".1%"),alt.Tooltip("churned_mrr:Q",title="月费敞口（¥）",format=",.2f")])
         names=alt.Chart(matrix).mark_text(dx=8,dy=alt.ExprRef(expr="datum.churn_rate > 0.5 ? -26 : 26"),fontSize=11,color="#263238").encode(x="avg_monthly_charge:Q",y="churn_rate:Q",text="quadrant:N")
         xr=alt.Chart(pd.DataFrame({"x":[midx]})).mark_rule(strokeDash=[5,4],color="#8b918d").encode(x="x:Q")
         yr=alt.Chart(pd.DataFrame({"y":[midy]})).mark_rule(strokeDash=[5,4],color="#8b918d").encode(y="y:Q")
@@ -240,7 +242,7 @@ elif page == "挽留测算":
     cases=scenario_data.loc[np.isclose(scenario_data.capacity,capacity)&scenario_data.contact_cost.eq(cost)&np.isclose(scenario_data.success_rate,success)]
     if cases.empty: st.error("outputs/campaign_scenarios.csv 缺少所选组合。"); st.stop()
     case=cases.iloc[0]; arpu=float(summary["kpi"]["arpu"]); expected=rule_hits*success; revenue=expected*arpu*months; investment=selected*cost; net=revenue-investment; roi=net/investment if investment else float("nan")
-    metric_row([("预计命中人数",f"{rule_hits:,.0f}" if rule_hits.is_integer() else f"{rule_hits:,.1f}","固定 holdout 命中数"),("相比随机多命中",f"{rule_hits-random_hits:+,.1f}","基于 holdout 命中数"),("情景净收益",money(net),f"触达成本 {money(investment)}"),("情景 ROI",f"{roi:.1%}","净收益 / 触达成本")])
+    metric_row([("预计命中人数",f"{rule_hits:,.0f}" if rule_hits.is_integer() else f"{rule_hits:,.1f}","固定 holdout 命中数","primary","off"),("相比随机多命中",f"{rule_hits-random_hits:+,.1f}","基于 holdout 命中数","green","up"),("情景净收益",money(net),f"触达成本 {money(investment)}","green" if net >= 0 else "red","off"),("情景 ROI",f"{roi:.1%}","净收益 / 触达成本","blue" if net >= 0 else "red","off")])
     st.caption(f"预计成功挽留 {expected:.1f} 人（命中 {rule_hits:.0f} × 成功率 {success:.0%}）× ARPU {money(arpu)} × 留存 {months} 月 − 成本 {money(investment)}；12 个月基准情景净收益 {money(float(case.net_value))}。")
     with st.container(border=True):
         st.subheader(":material/compare: 三策略同容量命中率与 Wilson 区间")
@@ -273,7 +275,7 @@ elif page == "实验设计":
     each=sample_size_two_proportions(baseline,p2,alpha,power)
     quadrant_n=int(summary["high_value_high_risk"]["customers"]); cap=quadrant_n//2; gap=each-cap; feasible=gap<=0
     badge=f":green-badge[可行：每组余量 {abs(gap):,} 人]" if feasible else f":orange-badge[不足：每组缺口 {gap:,} 人]"
-    metric_row([("每组所需样本量",f"{each:,}",f"α={alpha:.2f} · power={power:.2f}"),("总样本量",f"{each*2:,}",f"MDE {mde} 个百分点"),("象限每组可用上限",f"{cap:,}",f"共 {quadrant_n:,} 人，1:1 分组"),("可行性","可行" if feasible else "不足",f"每组{'余量' if feasible else '缺口'} {abs(gap):,} 人")])
+    metric_row([("每组所需样本量",f"{each:,}",f"α={alpha:.2f} · power={power:.2f}","blue","off"),("总样本量",f"{each*2:,}",f"MDE {mde} 个百分点","primary","off"),("象限每组可用上限",f"{cap:,}",f"共 {quadrant_n:,} 人，1:1 分组","blue","off"),("可行性","可行" if feasible else "不足",f"每组{'余量' if feasible else '缺口'} {abs(gap):,} 人","green" if feasible else "orange","off")])
     st.markdown(badge)
     st.caption(f"基线 {baseline:.1%} → 实验组 {p2:.1%}；双侧两比例正态近似，未应用有限总体修正。")
     effects=np.arange(2,16); curve=pd.DataFrame({"MDE（百分点）":effects,"每组所需样本量":[sample_size_two_proportions(baseline,baseline-e/100,alpha,power) for e in effects]})
