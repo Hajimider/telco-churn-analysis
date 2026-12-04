@@ -54,7 +54,7 @@ def localize_segment(value: object) -> str:
 def metric_row(items: list[tuple[str, str, str]]) -> None:
     with st.container(horizontal=True, gap="small"):
         for label, value, note in items:
-            st.metric(label, value, delta=note, delta_color="off", border=True)
+            st.metric(label, value, delta=note, delta_color="off", delta_arrow="off", border=True)
 
 
 def overview_metrics(summary: dict) -> list[tuple[str, str, str]]:
@@ -106,10 +106,10 @@ if page == "总览":
         m1,m2,m3=st.columns(3)
         m1.metric("流失月费中位数",money(mw["churned_median"]))
         m2.metric("未流失月费中位数",money(mw["retained_median"]))
-        m3.metric("检验 p 值",f"{mw['p_value']:.3g}")
+        m3.metric("检验 p 值",f"{mw['p_value']:.1e}")
         st.caption(f"U = {mw['u_statistic']:,.0f}；双侧 Mann–Whitney U 检验。")
         with st.expander(":material/fact_check: 多变量 Odds Ratio 交叉印证"):
-            drivers=load_data("driver_odds_ratios").sort_values("odds_ratio").tail(12).copy()
+            drivers=load_data("driver_odds_ratios").assign(abs_coefficient=lambda data:data.standardized_coefficient.abs()).nlargest(12,"abs_coefficient").sort_values("odds_ratio").drop(columns="abs_coefficient").copy()
             chart=alt.Chart(drivers).mark_bar().encode(x=alt.X("odds_ratio:Q",title="Odds Ratio",scale=alt.Scale(zero=False)),y=alt.Y("feature:N",title=None,sort="-x"),color=alt.condition(alt.datum.odds_ratio>=1,alt.value("#bf754e"),alt.value("#176b63")),tooltip=["feature:N",alt.Tooltip("standardized_coefficient:Q",title="标准化系数",format=".3f"),alt.Tooltip("odds_ratio:Q",title="Odds Ratio",format=".3f")])
             baseline=alt.Chart(pd.DataFrame({"or":[1.0]})).mark_rule(color="#263238",strokeDash=[5,4]).encode(x="or:Q")
             st.altair_chart(style_chart(chart+baseline),width="stretch")
@@ -199,7 +199,7 @@ elif page == "价值风险矩阵":
     rows={r.quadrant:r for r in matrix.itertuples()}
     for col,name in zip(st.columns(4),quadrants):
         row=rows.get(name)
-        col.metric(name,f"{row.customers:,} 人" if row else "0 人",delta=f"流失率{row.churn_rate:.1%} · 敞口 ¥{row.churned_mrr / 1000:.1f}k" if row else "流失率0% · 敞口 ¥0.0k",delta_color="off",border=True)
+        col.metric(name,f"{row.customers:,} 人" if row else "0 人",delta=f"流失率{row.churn_rate:.1%} · 敞口 ¥{row.churned_mrr / 1000:.1f}k" if row else "流失率0% · 敞口 ¥0.0k",delta_color="off",delta_arrow="off",border=True)
     with st.container(border=True):
         st.subheader(":material/bubble_chart: 象限客户分布")
         midx=float(summary["kpi"]["monthly_fee_median"]); midy=float(summary["kpi"]["churn_rate"])

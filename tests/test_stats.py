@@ -37,3 +37,7 @@ def test_driver_odds_ratio_artifact_is_valid_and_chinese_labeled():
     assert drivers["odds_ratio"].notna().all()
     assert drivers["odds_ratio"].gt(0).all()
     assert any("合同" in name for name in drivers.feature)
+    displayed = drivers.assign(abs_coefficient=drivers.standardized_coefficient.abs()).nlargest(12, "abs_coefficient")
+    assert displayed.odds_ratio.lt(1).any() and displayed.odds_ratio.gt(1).any()
+    assert displayed.loc[displayed.feature.eq("在网月数"), "odds_ratio"].iloc[0] < 1
+    assert displayed.loc[displayed.feature.eq("合同：两年"), "odds_ratio"].iloc[0] < 1
