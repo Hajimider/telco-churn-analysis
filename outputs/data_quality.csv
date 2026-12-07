@@ -1,24 +1,24 @@
 ﻿check,count,handling
-TotalCharges空字符串,11,填充为0；这11行均为tenure=0的新客，尚未产生累计费用，保留客户并避免误删。
-TotalCharges其他解析失败,0,报告并保留为缺失；本数据集应为0。
-重复customerID,0,按唯一客户ID校验，不自动删除。
-缺失值（其余列）,0,汇总检查，不对非目标列静默填补。
-gender取值异常,0,按数据字典检查；不自动改写。
-SeniorCitizen取值异常,0,按数据字典检查；不自动改写。
-Partner取值异常,0,按数据字典检查；不自动改写。
-Dependents取值异常,0,按数据字典检查；不自动改写。
-PhoneService取值异常,0,按数据字典检查；不自动改写。
-MultipleLines取值异常,0,按数据字典检查；不自动改写。
-InternetService取值异常,0,按数据字典检查；不自动改写。
-OnlineSecurity取值异常,0,按数据字典检查；不自动改写。
-OnlineBackup取值异常,0,按数据字典检查；不自动改写。
-DeviceProtection取值异常,0,按数据字典检查；不自动改写。
-TechSupport取值异常,0,按数据字典检查；不自动改写。
-StreamingTV取值异常,0,按数据字典检查；不自动改写。
-StreamingMovies取值异常,0,按数据字典检查；不自动改写。
-Contract取值异常,0,按数据字典检查；不自动改写。
-PaperlessBilling取值异常,0,按数据字典检查；不自动改写。
-PaymentMethod取值异常,0,按数据字典检查；不自动改写。
-Churn取值异常,0,按数据字典检查；不自动改写。
-tenure范围异常,0,按非负在网月数检查。
-金额负值,0,金额应非负，保留原值并报告。
+TotalCharges 空字符串,11,填为0，空值均对应 tenure=0 的新客户并予以保留
+TotalCharges 其他解析失败,0,记录并保留为缺失
+重复 customerID,0,记录重复数，不自动删除
+其他字段缺失,0,汇总检查，不静默填补
+gender 取值异常,0,按数据字典核查并保留原值
+SeniorCitizen 取值异常,0,按数据字典核查并保留原值
+Partner 取值异常,0,按数据字典核查并保留原值
+Dependents 取值异常,0,按数据字典核查并保留原值
+PhoneService 取值异常,0,按数据字典核查并保留原值
+MultipleLines 取值异常,0,按数据字典核查并保留原值
+InternetService 取值异常,0,按数据字典核查并保留原值
+OnlineSecurity 取值异常,0,按数据字典核查并保留原值
+OnlineBackup 取值异常,0,按数据字典核查并保留原值
+DeviceProtection 取值异常,0,按数据字典核查并保留原值
+TechSupport 取值异常,0,按数据字典核查并保留原值
+StreamingTV 取值异常,0,按数据字典核查并保留原值
+StreamingMovies 取值异常,0,按数据字典核查并保留原值
+Contract 取值异常,0,按数据字典核查并保留原值
+PaperlessBilling 取值异常,0,按数据字典核查并保留原值
+PaymentMethod 取值异常,0,按数据字典核查并保留原值
+Churn 取值异常,0,按数据字典核查并保留原值
+tenure 范围异常,0,记录非预期在网月数
+金额负值,0,记录负金额并保留原值

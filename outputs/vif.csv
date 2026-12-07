@@ -1,0 +1,19 @@
+﻿feature,vif
+const,33.04668457444608
+Contract_One year,1.6037775450370901
+Contract_Two year,2.5899320347854156
+Partner_Yes,1.4609367526395578
+Dependents_Yes,1.3817766663816076
+InternetService_Fiber optic,4.850397758769719
+InternetService_No,inf
+OnlineSecurity_No internet service,inf
+OnlineSecurity_Yes,1.46917324525757
+TechSupport_No internet service,inf
+TechSupport_Yes,1.6023467882924871
+PaperlessBilling_Yes,1.2024118183606858
+PaymentMethod_Credit card (automatic),1.5594089065474532
+PaymentMethod_Electronic check,1.9624111448021007
+PaymentMethod_Mailed check,1.838467862638878
+Tenure per 12 months,2.5524488670804737
+Monthly charge per $10,9.201997864943406
+Senior citizen,1.148872836896686

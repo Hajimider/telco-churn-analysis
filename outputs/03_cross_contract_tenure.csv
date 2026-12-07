@@ -1,4 +1,4 @@
-﻿Contract,tenure_segment,customers,churned,churn_rate
+﻿contract,tenure_segment,customers,churned,churn_rate
 Month-to-month,0-6,1413,780,0.5520169851380042
 Month-to-month,13-24,737,278,0.37720488466757124
 Month-to-month,25-48,802,264,0.32917705735660846

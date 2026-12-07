@@ -3,4 +3,5 @@
 .ruff_cache/
 .venv/
 .env
+.vscode/
 outputs/*.sqlite

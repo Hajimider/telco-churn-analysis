@@ -25,55 +25,27 @@ EXPECTED = {
 
 def load_customers(path: str | Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     raw = pd.read_csv(path, dtype={"customerID": "string", "TotalCharges": "string"})
-    total_blank = raw["TotalCharges"].str.strip().eq("")
-    parsed_total = pd.to_numeric(raw["TotalCharges"].mask(total_blank), errors="coerce")
+    blank_total = raw["TotalCharges"].str.strip().eq("")
+    parsed_total = pd.to_numeric(raw["TotalCharges"].mask(blank_total), errors="coerce")
     customers = raw.copy()
     customers["TotalCharges"] = parsed_total.fillna(0.0)
     customers["tenure"] = pd.to_numeric(customers["tenure"], errors="coerce").astype("int64")
     customers["MonthlyCharges"] = pd.to_numeric(customers["MonthlyCharges"], errors="coerce")
     customers["SeniorCitizen"] = pd.to_numeric(customers["SeniorCitizen"], errors="coerce").astype("int64")
-    quality = [
-        {
-            "check": "TotalCharges空字符串",
-            "count": int(total_blank.sum()),
-            "handling": "填充为0；这11行均为tenure=0的新客，尚未产生累计费用，保留客户并避免误删。",
-        },
-        {
-            "check": "TotalCharges其他解析失败",
-            "count": int((parsed_total.isna() & ~total_blank).sum()),
-            "handling": "报告并保留为缺失；本数据集应为0。",
-        },
-        {
-            "check": "重复customerID",
-            "count": int(customers["customerID"].duplicated().sum()),
-            "handling": "按唯一客户ID校验，不自动删除。",
-        },
-        {
-            "check": "缺失值（其余列）",
-            "count": int(customers.drop(columns=["TotalCharges"]).isna().sum().sum()),
-            "handling": "汇总检查，不对非目标列静默填补。",
-        },
+    quality_rows = [
+        {"check": "TotalCharges 空字符串", "count": int(blank_total.sum()), "handling": "填为0，空值均对应 tenure=0 的新客户并予以保留"},
+        {"check": "TotalCharges 其他解析失败", "count": int((parsed_total.isna() & ~blank_total).sum()), "handling": "记录并保留为缺失"},
+        {"check": "重复 customerID", "count": int(customers.customerID.duplicated().sum()), "handling": "记录重复数，不自动删除"},
+        {"check": "其他字段缺失", "count": int(customers.drop(columns=["TotalCharges"]).isna().sum().sum()), "handling": "汇总检查，不静默填补"},
     ]
-    for col, allowed in EXPECTED.items():
-        quality.append(
-            {
-                "check": f"{col}取值异常",
-                "count": int((~customers[col].isin(allowed)).sum()),
-                "handling": "按数据字典检查；不自动改写。",
-            }
-        )
-    quality.extend(
-        [
-            {
-                "check": "tenure范围异常",
-                "count": int((~customers["tenure"].between(0, 100)).sum()),
-                "handling": "按非负在网月数检查。",
-            },
-            {
-                "check": "金额负值",
-                "count": int(((customers["TotalCharges"] < 0) | (customers["MonthlyCharges"] < 0)).sum()),
-                "handling": "金额应非负，保留原值并报告。",
-            },
-        ]
-    )
-    return customers, pd.DataFrame(quality)
+    for column, allowed in EXPECTED.items():
+        quality_rows.append({
+            "check": f"{column} 取值异常",
+            "count": int((~customers[column].isin(allowed)).sum()),
+            "handling": "按数据字典核查并保留原值",
+        })
+    quality_rows.extend([
+        {"check": "tenure 范围异常", "count": int((~customers.tenure.between(0, 100)).sum()), "handling": "记录非预期在网月数"},
+        {"check": "金额负值", "count": int(((customers.TotalCharges < 0) | (customers.MonthlyCharges < 0)).sum()), "handling": "记录负金额并保留原值"},
+    ])
+    return customers, pd.DataFrame(quality_rows)

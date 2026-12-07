@@ -1,14 +1,28 @@
 [theme]
 base = "light"
-primaryColor = "#176b63"
-backgroundColor = "#f5f1eb"
-secondaryBackgroundColor = "#fffdf9"
+primaryColor = "#2465ad"
+backgroundColor = "#F5F1EB"
+secondaryBackgroundColor = "#FFFDF9"
 textColor = "#263238"
 borderColor = "#ded6cb"
+dataframeHeaderBackgroundColor = "#eeeae1"
+chartCategoricalColors = ["#2465ad", "#4c5c96", "#a36a2f", "#a94a3e", "#78716c"]
+blueColor = "#2465ad"
+orangeColor = "#a36a2f"
+violetColor = "#4c5c96"
+redColor = "#a94a3e"
+grayColor = "#78716c"
+baseRadius = "10px"
+buttonRadius = "8px"
 showWidgetBorder = true
 showSidebarBorder = true
-baseRadius = "8px"
-chartCategoricalColors = ["#176b63", "#bf754e", "#2465ad", "#596560"]
 
 [theme.sidebar]
 backgroundColor = "#fbf8f3"
+secondaryBackgroundColor = "#FFFDF9"
+textColor = "#263238"
+borderColor = "#ded6cb"
+primaryColor = "#2465ad"
+
+[client]
+toolbarMode = "minimal"
