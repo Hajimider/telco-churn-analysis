@@ -6,8 +6,9 @@
   "mrr": 456116.6,
   "churned_mrr": 139130.85,
   "churned_mrr_share": 0.3050335155528214,
-  "monthly_fee_median": 70.35,
+  "monthly_fee_median": 70.5,
   "training_churn_rate": 0.2653532126375577,
+  "training_arpu": 64.92996095136671,
   "monthly_charges_test": {
     "churned_median": 79.65,
     "retained_median": 64.42500000000001,
@@ -17,17 +18,82 @@
   "strongest_dimension": {
     "dimension": "在网时长",
     "p_value": 1.9959341029566983e-199,
-    "churn_rate_range": 0.43424029066704384
+    "cramers_v": 0.362859201765909,
+    "churn_rate_range": 0.43424029066704384,
+    "p_adj_fdr": 8.981703463305142e-199,
+    "p_adj_bonferroni": 1.7963406926610285e-198
+  },
+  "strongest_dimension_by_cramers_v": {
+    "dimension": "合同类型",
+    "p_value": 5.863038300673391e-258,
+    "cramers_v": 0.4101156965761409,
+    "churn_rate_range": 0.39877819012275195,
+    "p_adj_fdr": 5.276734470606053e-257,
+    "p_adj_bonferroni": 5.276734470606052e-257
   },
   "high_value_high_risk": {
-    "customers": 2043.0,
-    "churned": 1079.0,
-    "churn_rate": 0.5281448849730788,
-    "avg_monthly_charge": 87.97559960841899,
-    "churned_mrr": 94751.8
+    "customers": 2025.0,
+    "churned": 1070.0,
+    "active_customers": 955.0,
+    "churn_rate": 0.528395061728395,
+    "avg_monthly_charge": 88.13143209876543,
+    "churned_mrr": 94117.95
   },
+  "value_risk_quadrants": [
+    {
+      "quadrant": "低价值低风险",
+      "customers": 1702,
+      "churned": 57,
+      "active_customers": 1645,
+      "churn_rate": 0.033490011750881316,
+      "avg_monthly_charge": 35.517361927144535,
+      "churned_mrr": 2720.6
+    },
+    {
+      "quadrant": "低价值高风险",
+      "customers": 1850,
+      "churned": 585,
+      "active_customers": 1265,
+      "churn_rate": 0.3162162162162162,
+      "avg_monthly_charge": 42.60972972972973,
+      "churned_mrr": 26729.15
+    },
+    {
+      "quadrant": "高价值低风险",
+      "customers": 1466,
+      "churned": 157,
+      "active_customers": 1309,
+      "churn_rate": 0.10709413369713507,
+      "avg_monthly_charge": 94.38738062755797,
+      "churned_mrr": 15563.15
+    },
+    {
+      "quadrant": "高价值高风险",
+      "customers": 2025,
+      "churned": 1070,
+      "active_customers": 955,
+      "churn_rate": 0.528395061728395,
+      "avg_monthly_charge": 88.13143209876543,
+      "churned_mrr": 94117.95
+    }
+  ],
   "sample_sizes": {
-    "mde_5pp_per_group": 1559,
-    "mde_8pp_per_group": 611
+    "baseline_churn_rate": 0.528395061728395,
+    "mde_5pp_per_group": 1569,
+    "mde_8pp_per_group": 612,
+    "historical_customers": 2025,
+    "historical_per_group": 1012,
+    "eligible_customers": 955,
+    "eligible_per_group": 477
+  },
+  "logit": {
+    "mcfadden_pseudo_r2": 0.27752391054323566,
+    "training_rows": 5634
+  },
+  "metadata": {
+    "generated_at": "2026-12-23T06:13:10+00:00",
+    "seed": 42,
+    "training_monthly_fee_median": 70.5,
+    "data_rows": 7043
   }
 }

@@ -1,7 +1,8 @@
 ﻿check,count,handling
-TotalCharges 空字符串,11,填为0，空值均对应 tenure=0 的新客户并予以保留
-TotalCharges 其他解析失败,0,记录并保留为缺失
-重复 customerID,0,记录重复数，不自动删除
+TotalCharges 空字符串,11,仅 tenure=0 填为 0
+TotalCharges 空字符串且在网月数非零或缺失,0,保留为缺失
+TotalCharges 其他解析失败,0,保留为缺失
+重复 customerID,0,校验通过
 其他字段缺失,0,汇总检查，不静默填补
 gender 取值异常,0,按数据字典核查并保留原值
 SeniorCitizen 取值异常,0,按数据字典核查并保留原值

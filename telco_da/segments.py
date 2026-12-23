@@ -13,22 +13,15 @@ DIMENSIONS = {
 }
 
 
-def value_risk_matrix(df: pd.DataFrame, risk_reference: pd.DataFrame) -> pd.DataFrame:
+def classify_value_risk(df: pd.DataFrame) -> pd.DataFrame:
+    train = df.loc[df.is_training.eq(1)]
     keys = ["Contract", "tenure_segment"]
-    risk_rates = risk_reference.groupby(keys, observed=True).churn_flag.mean()
+    risk_rates = train.groupby(keys, observed=True).churn_flag.mean()
     out = df.join(risk_rates.rename("risk_rate"), on=keys)
-    threshold = float(risk_reference.churn_flag.mean())
-    out["value_group"] = out.high_value.map({1: "高价值", 0: "低价值"})
-    out["risk_group"] = out.risk_rate.ge(threshold).map({True: "高风险", False: "低风险"})
-    out["quadrant"] = out.value_group + out.risk_group
-    return (
-        out.groupby("quadrant", observed=True)
-        .agg(
-            customers=("customerID", "size"),
-            churned=("churn_flag", "sum"),
-            churn_rate=("churn_flag", "mean"),
-            avg_monthly_charge=("MonthlyCharges", "mean"),
-            churned_mrr=("MonthlyCharges", lambda values: float(values[out.loc[values.index, "churn_flag"].eq(1)].sum())),
-        )
-        .reset_index()
-    )
+    threshold = float(train.churn_flag.mean())
+    out["risk_rate"] = out.risk_rate.fillna(threshold)
+    out["high_risk"] = out.risk_rate.ge(threshold)
+    value_group = out.high_value.map({1: "高价值", 0: "低价值"})
+    risk_group = out.high_risk.map({True: "高风险", False: "低风险"})
+    out["quadrant"] = value_group + risk_group
+    return out

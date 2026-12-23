@@ -1,52 +1,52 @@
 ﻿<div align="center">
 
-# 电信客户流失分析与挽留排期工作台
+# 电信客户流失分析与挽留排期
 
-电信客户横截面流失分析、月费敞口拆解、外呼名单排序与 A/B 实验样本量估算
+横截面流失拆解、五种外呼排序对照与 A/B 样本量规划
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
 [![SQLite](https://img.shields.io/badge/SQL-SQLite-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-13%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
+[![Pytest](https://img.shields.io/badge/Pytest-18%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与隔离](#分析流程与隔离) · [核心发现与统计明细](#核心发现与统计明细) · [目录结构](#目录结构) · [局限说明](#局限说明)
+[结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
 
 </div>
 
 ---
 
-客服每天能拨出的挽留电话有限。只按整体平均流失率拉名单，坐席容易把时间花在月费低、或者本身签了长约的客户上；单看某个维度的流失率，也容易把小样本波动看成规律。
+坐席每天能打的挽留电话就那么多。按整体流失率平均拉名单，电话容易打到月费低或长约用户身上；只盯单一维度的组间极差，又会被分档数带偏。
 
-本项目基于 7,043 名电信客户的横截面数据，做了字段核查、SQLite 汇总查询和常用统计检验（卡方、Mann–Whitney U、逻辑回归 OR 与带截距项 VIF）。在此基础上补充了月费敞口帕累托、分层 8:2 留出集排序测算和 A/B 实验样本量估算，结果放进了 7 页 Streamlit + Altair 看板。
+这个项目拿 Kaggle 公开的 7,043 名电信客户横截面数据从头跑了一遍：清数据、建 SQLite、做检验、比排序，再把 A/B 分组和回传复盘接到 7 页 Streamlit + Altair 看板里。统计部分包括九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U、去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF），策略部分覆盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出与 955 名在网高价值高风险客户的分层随机分组。
 
-![电信客户流失分析看板总览：核心指标、九维流失率极差、高风险分群与月费中位数检验](docs/dashboard_overview.png)
+![电信客户流失分析看板总览：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/dashboard_overview.png)
 
-总览页放了核心指标、九维流失率极差、高风险分群和月费中位数检验；多变量 Odds Ratio、VIF 与数据质量明细收在页底折叠区里。
+总览页放核心指标、九维排行（可切流失率极差或 Cramér's V）、高风险分群表和月费中位数对比。逻辑回归 OR 森林图、VIF 和数据质量审计收在页底折叠区。
 
 ## 结果速览
 
-| 核心指标 | 观测结果 | 口径说明 |
+| 指标 | 结果 | 口径 |
 | :--- | ---: | :--- |
-| 客户总数 / 已流失 | **7,043 / 1,869** | 全量横截面快照（含 11 名 `tenure = 0` 空值填 `0`） |
-| 整体流失率 | **26.54%** | 横截面比例，不作同期群留存或因果解读 |
-| 总月收入（MRR） / ARPU | **$456,116.60 / $64.76** | `MonthlyCharges` 合计及单客均值 |
-| 流失月费敞口占比 | **$139,130.85（30.50%）** | 已流失客户 `MonthlyCharges` 占总体 MRR 比例 |
-| 流失率极差最大维度 | **在网时长（43.42 个百分点）** | 九维卡方检验均显著，p 值范围为 5.86e-258 至 1.51e-36 |
-| 敞口最高的交叉组 | **月付 × 0-6 月** | 单组占全部流失月费敞口的 35.71%（$49,681.30） |
-| 10% 留出集规则命中 | **98 / 141（69.50%）** | 分层 `8:2` 留出集测试（Lift = 2.62×），经验规则为 47.52% |
-| 高价值高风险客群 | **2,043 人（52.81%）** | 按 1:1 分组，每组可用上限为 1,021 人 |
+| 客户总数 / 已流失 / 在网 | 7,043 / 1,869 / 5,174 | 全量快照（11 条 `tenure = 0` 的空 `TotalCharges` 置 `0`） |
+| 整体流失率 | 26.54% | 横截面比例，不当成留存曲线或因果结论 |
+| 总月收入（MRR） / ARPU | $456,116.60 / $64.76 | 全量 `MonthlyCharges` 合计与均值；情景估值改用训练集 ARPU $64.93 |
+| 流失月费敞口占比 | $139,130.85（30.50%） | 已流失客户月费占总 MRR 比例 |
+| 关联最强维度（Cramér's V） | 合同类型（V = 0.410） | BH-FDR p = 5.28e-257；按极差排则在网时长居首（43.42 pp） |
+| 敞口最大交叉组 | 月付 × 0-6 月 | 单组占全部流失月费敞口 35.71%（$49,681.30） |
+| 10% 留出集命中（141 人） | 104 / 98 / 101 人 | 逻辑回归概率 73.76% / 分组规则 69.50% / 期望挽回月费 71.63% |
+| 高价值高风险象限 | 历史 2,025 / 在网 955 人 | 流失率 52.84%；1:1 分组在网每组上限 477 人（历史每组 1,012 人） |
 
-- 流失客户月费中位数为 $79.65，未流失客户为 $64.43（双侧 Mann–Whitney U = 6,003,126，p = 3.31e-54）。
-- L2 逻辑回归里（以月付、DSL、自动银行转账及未开通对应增值服务为参照），光纤网络（OR = 1.646）、无纸化账单（OR = 1.448）与电子支票（OR = 1.421）对应更高流失几率；两年合同（OR = 0.272）、一年合同（OR = 0.522）与在网每增 12 个月（OR = 0.684）对应更低流失几率。
-- 前 4 个“合同 × 在网时长”组合都在月付合同下，合计占流失月费敞口的 81.10%；单看月付 × 0-6 月这一组就占了 35.71%。
+- 流失客户月费中位数 $79.65，留存客户 $64.43（Mann–Whitney U = 6,003,126，p = 3.31e-54）。
+- 80% 训练集（n = 5,634）拟合去共线 Logit，伪 R² = 0.278，15 个特征里 11 项 p < 0.05；不含截距最大 VIF 是月费的 9.20。
+- 前 4 个“合同 × 在网时长”组合全是月付，合起来占了 81.10% 的流失月费敞口。
 
 > [!NOTE]
-> 这份公开数据是静态横截面。分群对比、卡方极差和 L2 Odds Ratio 都只反映统计关联，不能推断因果；按在网时长画出的曲线只是不同客群在同一时点的差异，不是单个客户第 N 个月的留存曲线。挽留净收益基于单客触达成本 $50、30% 成功率和 12 个月留存的情景假设，实际效果仍需随机对照实验验证。
+> 数据是静态横截面。组间对比、卡方效应量和逻辑回归 OR 都只说明关联，不能推因果。在网时长曲线比较的是同一时点下不同老新客户，不是追踪同一批人第 N 个月的留存率。挽留净收益里用到的成本、成功率和留存月数是情景假设，真效果得靠随机对照实验回传。
 
 ## 快速运行
 
-仓库已经附带原始数据和 `outputs/` 结果，装完依赖就能启动看板。如果要重跑全部统计表、Excel 工作簿和 `summary.json`，按顺序执行下面三行：
+仓库里自带原始 CSV 和已生成的 `outputs/`，装好依赖就能起看板。想从头重跑统计表、SQLite、16 表 Excel 和 `summary.json`：
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -55,7 +55,7 @@ python -m streamlit run dashboard.py
 ```
 
 <details>
-<summary>展开查看：Notebook、静态检查与自动化测试</summary>
+<summary>Notebook、静态检查与测试</summary>
 
 <br>
 
@@ -65,121 +65,131 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-13 项 pytest 用例分别检查数据清洗、统计检验与 VIF、SQLite 查询结果对齐、留出集切分、样本量计算、AI 配置与降级回退，以及 7 页看板能否正常渲染和联动。
+18 条测试覆盖数据加载校验、卡方与 VIF、SQLite 7 份脚本与 DataFrame 对齐、分层留出集防泄漏、A/B 随机分组与回传评估、AI 离线摘要与校验，以及 7 页看板渲染与控件联动。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check .` 和 `pytest -q`。
 
 </details>
 
 ## 看板页面
 
-看板读取 `outputs/` 中的汇总 CSV 与 `summary.json`，共 7 页：总览、分群诊断、交叉与曲线、价值风险矩阵、挽留测算、实验设计和 AI 流失诊断。
+看板直接读 `outputs/` 下的汇总 CSV 与 `summary.json`，一共 7 页：总览、分群诊断、交叉与曲线、价值风险矩阵、挽留测算、实验设计、AI 流失诊断。
 
 <table>
   <tr>
     <td width="100%" valign="top">
       <img src="docs/dashboard_segments.png" alt="分群诊断：分组流失率与月费敞口" width="100%" style="height: auto;" />
-      <p align="center"><b>分群诊断</b><br>默认展示支付方式，左右两图按流失率排序对齐，分别看流失率和美元月费敞口，下方附明细表。</p>
+      <p align="center"><b>分群诊断</b><br>默认看支付方式。左右两图按流失率顺序对齐，对照流失率（含全体均值线）和美元月费敞口，底下附明细表。</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
       <img src="docs/dashboard_cross_curve.png" alt="交叉与曲线：合同 × 在网热力图与服务包趋势" width="100%" style="height: auto;" />
-      <p align="center"><b>交叉与曲线</b><br>包含合同 × 在网分段热力图（N &lt; 30 标 *）、增值服务数与网络 × 技术支持对比，以及默认 3 月滑动平均的在网时长曲线。</p>
+      <p align="center"><b>交叉与曲线</b><br>上方是合同 × 在网热力图（N &lt; 30 标 *），下方双栏并排摆服务组合趋势（可切网络 × 技术支持）和默认 3 月滑动平均的在网曲线，一屏看完。</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_matrix.png" alt="价值风险矩阵：月费中位数与训练集流失率四象限定位" width="100%" style="height: auto;" />
-      <p align="center"><b>价值风险矩阵</b><br>以月费中位数（$70.35）和训练集流失率（26.5%）划出四象限，气泡面积对应流失月费敞口，下方配帕累托双轴累计图。</p>
+      <img src="docs/dashboard_matrix.png" alt="价值风险矩阵：训练集月费中位数与训练集流失率四象限" width="100%" style="height: auto;" />
+      <p align="center"><b>价值风险矩阵</b><br>按训练集月费中位数（$70.50）与流失率（26.5%）划四象限，并排配帕累托降序柱状图与 80% 累计线，底下放敞口明细表。</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_campaign.png" alt="挽留测算：留出集容量对比与 36 组情景收益热力图" width="100%" style="height: auto;" />
-      <p align="center"><b>挽留测算</b><br>比较三种策略在相同容量下的留出集命中率；调整容量、单次成本、成功率与留存月数时，净收益热力图会同步重算。</p>
+      <img src="docs/dashboard_campaign.png" alt="挽留测算：参数台、五种排序对比、净收益敏感性与外呼排期 Tab" width="100%" style="height: auto;" />
+      <p align="center"><b>挽留测算</b><br>顶部参数台放 4 个滑块（容量、成本、成功率、6/12/18/24 留存月数），中排并排画五种排序命中率与净收益敏感性热图，底部收进三个 Tab：在网外呼排期（可下载 5,174 人 CSV）、排序评估指标、全量情景明细。</p>
     </td>
   </tr>
 </table>
 
 <details>
-<summary>展开查看：第 6 页 A/B 实验样本量计算器截图</summary>
+<summary>第 6 页：实验设计截图</summary>
 
 <br>
 
-![实验设计：基于高价值高风险象限基线的双比例检验样本量估算](docs/dashboard_experiment.png)
+![实验设计：样本量规划参数、MDE 曲线与双 Tab 工作台](docs/dashboard_experiment.png)
 
-默认取“高价值高风险”象限实测流失率 52.8%（也可切到整体基线或自定义），按选定的 MDE、显著性水平和功效估算每组样本量，并画出每组 1,021 人的可用上限。
+默认取“高价值高风险”实测流失率 52.8%（可切整体基线或自定义），曲线上画出当前在网每组 477 人上限。底部两个 Tab 分别放 955 名在网客户的分层 1:1 分组均衡表，和支持内置模拟或上传 CSV 的 ITT 回传复盘评估器。
 
 </details>
 
 <details>
-<summary>展开查看：第 7 页 AI 流失诊断截图</summary>
+<summary>第 7 页：AI 流失诊断截图</summary>
 
 <br>
 
-![AI 流失诊断：基于脱敏汇总的离线摘要与精炼回答卡片](docs/dashboard_ai.png)
+![AI 流失诊断：引擎状态行、脱敏摘要折叠表与预设问题工作台](docs/dashboard_ai.png)
 
-AI 配置使用 `.env.example` 中的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY` 和 `AI_TIMEOUT_SECONDS`，并兼容 `OPENAI_*` 环境变量；未配置密钥时显示本地离线摘要。
+配置走 `.env.example` 里的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`AI_TIMEOUT_SECONDS`（也兼容 `CHURN_AI_*` 和 `OPENAI_*` 前缀）。点常用问题只会填进输入框，点“生成 AI 诊断”才发请求；没配密钥时退回本地离线摘要。
 
 </details>
 
-## 分析流程与隔离
+## 分析流程与防泄漏
 
-做表格流失分析时容易踩两个坑：一是把 `TotalCharges` 空字符串直接删行或用均值回填，二是拿全量数据既算分组得分又报外呼命中率。项目代码按下面顺序处理数据：
+写这类横截面流失分析最容易踩两个坑：一是把 `TotalCharges` 的空串删掉或用均值填，二是先用全量数据算阈值再看留出集得分。流水线按下面顺序把训练集和留出集拆开：
 
 ```text
 原始 CSV（7,043 行 × 21 列）
-├── 质量核查（telco_da/load.py）──> 记录 11 条 tenure=0 空 TotalCharges 并置 0，导出 data_quality.csv
-├── 派生特征（telco_da/transform.py）──> 在网分段、月费分段、增值服务计数与分层 8:2 划分标志
-├── SQLite 聚合层（sql/01–07 + segments.py）──> 分群、合同交叉、服务组合、在网曲线、帕累托与四象限
-├── 统计检验（telco_da/stats.py）──> 九维卡方 / Mann–Whitney U / drop_first L2 Odds Ratio / 带截距项 VIF
-└── 分层 8:2 留出集排序测算（telco_da/campaign.py）──> 仅用 80% 训练集统计分组流失率，映射至 20% 留出集评估 5%–30% 容量
+├── 质量核查（telco_da/load.py）──> 只把 tenure=0 的 11 条空 TotalCharges 置 0，写出 data_quality.csv
+├── 派生与切分（telco_da/transform.py）──> 先做分层 8:2 划分，再只用训练集月费中位数 $70.50 定义 high_value
+├── SQLite 聚合（telco_da/db.py + sql/01–07）──> 重建前清旧库并建索引，算分群、交叉、帕累托、四象限
+├── 统计检验（telco_da/stats.py）──> 九维卡方（Cramér's V + BH-FDR / Bonferroni）、Mann–Whitney U、训练集 Logit OR 与 VIF
+├── 排序与外呼（telco_da/campaign.py）──> 留出集五种排序对照、144 组情景网格、5,174 人外呼名单
+└── 实验工具（telco_da/experiment.py）──> 955 名在网高价值高风险客户分层分组、均衡检验、ITT 回传评估
 ```
 
-### SQL 汇总示例
+### SQL 聚合示例
 
-所有查询写在 [`sql/`](sql/) 目录下，由内置 SQLite 执行，分箱边界由 Python 派生层统一生成。
+SQL 文件都在 [`sql/`](sql/)，用 Python 内置 SQLite 跑。[`telco_da/db.py`](telco_da/db.py) 重建数据库前会先删旧文件（`unlink(missing_ok=True)`），并在 `(is_training, Contract, tenure_segment)` 上建复合索引；[`run_analysis.py`](run_analysis.py) 用 `try...finally` 关连接。
 
-整体 KPI 与月费敞口汇总（摘自 [`sql/01_kpi_overview.sql`](sql/01_kpi_overview.sql)）：
+整体 KPI 与月费敞口（[`sql/01_kpi_overview.sql`](sql/01_kpi_overview.sql) 源码）：
 
 ```sql
-SELECT COUNT(*) AS customers, SUM(churn_flag) AS churned,
-       1.0 * SUM(churn_flag) / COUNT(*) AS churn_rate,
-       AVG(MonthlyCharges) AS arpu, SUM(MonthlyCharges) AS mrr,
-       SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END) AS churned_mrr,
-       1.0 * SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END) / SUM(MonthlyCharges) AS churned_mrr_share
+-- Overall customer, churn, and monthly-fee exposure metrics.
+SELECT
+    COUNT(*) AS customers,
+    SUM(churn_flag) AS churned,
+    1.0 * SUM(churn_flag) / COUNT(*) AS churn_rate,
+    AVG(MonthlyCharges) AS arpu,
+    SUM(MonthlyCharges) AS mrr,
+    SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END) AS churned_mrr,
+    1.0 * SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END)
+        / SUM(MonthlyCharges) AS churned_mrr_share
 FROM customers;
 ```
 
-多维分组指标、相对整体倍数（Lift）与组内排名（摘自 [`sql/02_segment_churn.sql`](sql/02_segment_churn.sql)）：
+多维分群、Lift 与组内排名（摘自 [`sql/02_segment_churn.sql`](sql/02_segment_churn.sql) 末尾主查询）：
 
 ```sql
-SELECT s.dimension, s.segment, s.customers, s.churned, s.churned_mrr,
-  1.0 * s.churned / s.customers AS churn_rate,
-  (1.0 * s.churned / s.customers) / o.overall_rate AS lift,
-  1.0 * s.churned / o.total_churn AS churn_share,
-  RANK() OVER (PARTITION BY s.dimension ORDER BY 1.0 * s.churned / s.customers DESC) AS rate_rank
-FROM seg s CROSS JOIN overall o;
+SELECT s.dimension, s.segment, s.customers, s.churned,
+       1.0 * s.churned / s.customers AS churn_rate,
+       (1.0 * s.churned / s.customers) / o.overall_rate AS lift,
+       1.0 * s.churned / o.total_churn AS churn_share,
+       s.churned_mrr,
+       RANK() OVER (PARTITION BY s.dimension ORDER BY 1.0 * s.churned / s.customers DESC) AS rate_rank
+FROM segments AS s CROSS JOIN overall AS o
+ORDER BY s.dimension, rate_rank, s.segment;
 ```
 
-## 核心发现与统计明细
+## 主要发现
 
-### 1. 九维流失率极差与高风险分群
+### 1. 九维卡方：极差 vs Cramér's V
 
-九个业务维度的卡方检验都显著，按组间流失率极差排序如下：
+九维都用未加 Yates 校正的 Pearson 卡方（`correction=False`），同时做 BH-FDR 和 Bonferroni 校正。分档一多，组间极差很容易被拉高，所以排序看 Cramér's V：
 
-| 业务维度 | 流失率极差（百分点） | 卡方检验 p 值 |
-| :--- | ---: | ---: |
-| 在网时长 | 43.42 | 2.00e-199 |
-| 增值服务数 | 40.47 | 2.47e-81 |
-| 合同类型 | 39.88 | 5.86e-258 |
-| 网络类型 | 34.49 | 9.57e-160 |
-| 支付方式 | 30.04 | 3.68e-140 |
-| 月费分段 | 25.34 | 5.88e-79 |
-| 家庭状态 | 20.00 | 4.26e-52 |
-| 老年客户 | 18.08 | 1.51e-36 |
-| 无纸化账单 | 17.24 | 4.07e-58 |
+| 业务维度 | Cramér's V | 流失率极差（pp） | 原始 p 值 | BH-FDR 校正 p 值 |
+| :--- | ---: | ---: | ---: | ---: |
+| 合同类型（3 档） | 0.410 | 39.88 | 5.86e-258 | 5.28e-257 |
+| 在网时长（5 档） | 0.363 | 43.42 | 2.00e-199 | 8.98e-199 |
+| 网络类型（3 档） | 0.322 | 34.49 | 9.57e-160 | 2.87e-159 |
+| 支付方式（4 档） | 0.303 | 30.04 | 3.68e-140 | 8.29e-140 |
+| 增值服务数（7 档） | 0.236 | 40.47 | 2.47e-81 | 4.45e-81 |
+| 月费分段（4 档） | 0.228 | 25.34 | 5.88e-79 | 8.81e-79 |
+| 无纸化账单（2 档） | 0.192 | 17.24 | 2.61e-58 | 3.36e-58 |
+| 家庭状态（4 档） | 0.185 | 20.00 | 4.26e-52 | 4.79e-52 |
+| 老年客户（2 档） | 0.151 | 18.08 | 9.48e-37 | 9.48e-37 |
 
-相对整体基线（26.54%）Lift 靠前的高风险分群（各组样本均 ≥ 284 人）：
+按极差算，在网时长（43.42 pp）第一，切了 7 档的增值服务数（40.47 pp）第二。换成 Cramér's V，合同类型（0.410）升到第一，增值服务数掉回第五（0.236）。校正后 9 个维度仍全部显著。
+
+相对整体流失率（26.54%）Lift 最高的 6 个细分群（每组都不低于 966 人）：
 
 | 维度 · 分群 | 客户数 | 流失人数 | 流失率 | Lift | 流失月费敞口 |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -190,23 +200,35 @@ FROM seg s CROSS JOIN overall o;
 | 网络类型 · 光纤 | 3,096 | 1,297 | 41.89% | 1.58× | $114,300.05 |
 | 老年客户 · 是 | 1,142 | 476 | 41.68% | 1.57× | $38,419.60 |
 
-### 2. 月费中位数差异、L2 Odds Ratio 与 VIF 检查
+### 2. 去共线逻辑回归与 VIF
 
-流失客户月费中位数为 $79.65，未流失客户为 $64.43（Mann–Whitney U = 6,003,126，p = 3.31e-54）。为了检查控制其他变量后各因子方向是否一致，这里用 `drop_first=True` 编码拟合 L2 逻辑回归，并用含截距项的设计矩阵计算 VIF。参照组为月付合同、DSL 网络、自动银行转账和未开通对应增值服务，连续变量按每 12 个月和每 $10 换算：
+月费对比上，流失组中位数 $79.65，高于留存组的 $64.43（双侧 Mann–Whitney U = 6,003,126，p = 3.31e-54）。
 
-| 正向风险因子（OR > 1） | 回归系数 | Odds Ratio | 负向保护因子（OR < 1） | 回归系数 | Odds Ratio |
-| :--- | ---: | ---: | :--- | ---: | ---: |
-| 网络类型：光纤 | +0.498 | 1.646 | 合同：两年 | -1.302 | 0.272 |
-| 无纸化账单：是 | +0.370 | 1.448 | 合同：一年 | -0.650 | 0.522 |
-| 支付方式：电子支票 | +0.351 | 1.421 | 在线安全：是 | -0.455 | 0.634 |
-| 老年客户 | +0.249 | 1.283 | 技术支持：是 | -0.390 | 0.677 |
-| 月费（每增 $10） | +0.111 | 1.117 | 在网时长（每增 12 月） | -0.380 | 0.684 |
+之前版本直接给 `OnlineSecurity` 和 `TechSupport` 展开哑变量，结果这两列的“无网络服务”和 `InternetService_No` 重合在同一批 1,526 人上，算出三个 `VIF = ∞`。[`telco_da/stats.py`](telco_da/stats.py) 合并冗余列、只留 `InternetService_No`，拟合前先验满秩，再在 80% 训练集（n = 5,634）上跑 `statsmodels.Logit`（伪 R² = 0.278）。基准组为月付、DSL、银行自动转账、未开通对应服务；在网时长按每 12 个月、月费按每 $10 计：
 
-共线性诊断（[`outputs/vif.csv`](outputs/vif.csv)）显示，3 个“无宽带服务”哑变量（`网络类型：无网络`、`在线安全：无网络服务`、`技术支持：无网络服务`）指向同一批 1,526 名客户，完全共线（VIF = ∞），L2 正则把效应均分到了这三列。其余自变量的 VIF 都低于 10，最高是月费 9.20。完整系数见 [`outputs/driver_odds_ratios.csv`](outputs/driver_odds_ratios.csv)。
+| 特征 | 系数 | Odds Ratio | 95% CI | Wald p 值 | 显著（p < 0.05） |
+| :--- | ---: | ---: | :---: | ---: | :---: |
+| 网络类型：光纤 | +0.514 | 1.672 | [1.226, 2.280] | 1.16e-03 | 是 |
+| 支付方式：电子支票 | +0.432 | 1.540 | [1.254, 1.892] | 3.90e-05 | 是 |
+| 无纸化账单：是 | +0.408 | 1.504 | [1.280, 1.768] | 7.39e-07 | 是 |
+| 老年客户 | +0.182 | 1.200 | [0.998, 1.443] | 5.30e-02 | 否 |
+| 月费（每增 $10） | +0.115 | 1.122 | [1.044, 1.206] | 1.76e-03 | 是 |
+| 支付方式：邮寄支票 | +0.089 | 1.093 | [0.852, 1.403] | 4.82e-01 | 否 |
+| 伴侣：是 | +0.036 | 1.037 | [0.876, 1.228] | 6.72e-01 | 否 |
+| 支付方式：信用卡（自动） | -0.038 | 0.963 | [0.750, 1.236] | 7.65e-01 | 否 |
+| 家属：是 | -0.246 | 0.782 | [0.643, 0.951] | 1.37e-02 | 是 |
+| 在网时长（每增 12 月） | -0.359 | 0.698 | [0.659, 0.740] | 3.49e-34 | 是 |
+| 技术支持：是 | -0.389 | 0.678 | [0.558, 0.823] | 8.30e-05 | 是 |
+| 在线安全：是 | -0.486 | 0.615 | [0.510, 0.742] | 3.77e-07 | 是 |
+| 合同：一年 | -0.697 | 0.498 | [0.394, 0.629] | 5.06e-09 | 是 |
+| 网络类型：无网络 | -0.771 | 0.463 | [0.329, 0.650] | 8.57e-06 | 是 |
+| 合同：两年 | -1.352 | 0.259 | [0.177, 0.378] | 2.60e-12 | 是 |
 
-### 3. 月费敞口帕累托与价值风险象限
+去共线后没有无穷大 VIF，不含截距最大的是月费 9.20（低于阈值 10），其次是光纤 4.87、无宽带 3.56。无宽带网络的 OR 恢复成 0.463（p = 8.57e-06）。比较有意思的是老年客户：单维度看它流失率有 41.68%，但控住合同、月费和服务后 p 退到了 0.053，擦边不显著；邮寄支票、有伴侣和信用卡自动扣款也不显著。完整数据在 [`outputs/driver_odds_ratios.csv`](outputs/driver_odds_ratios.csv) 和 [`outputs/vif.csv`](outputs/vif.csv)。
 
-按“合同 × 在网时长”交叉累计流失月费敞口，前 4 个月付组合占总敞口的 **81.10%**，前 6 组占 **92.50%**：
+### 3. 月费敞口、四象限与 A/B 样本量
+
+按“合同 × 在网时长”累计流失月费敞口，前 4 项全是月付，占掉 81.10%；加上第 5、6 项达到 92.50%：
 
 | 排名 | 交叉分群（合同 × 在网分段） | 客户数 | 流失人数 | 流失月费敞口 | 单组占总敞口 | 累计敞口占比 |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -217,80 +239,95 @@ FROM seg s CROSS JOIN overall o;
 | 5 | 月付 × 49+ | 342 | 89 | $8,008.35 | 5.76% | 86.86% |
 | 6 | 一年 × 49+ | 634 | 82 | $7,842.95 | 5.64% | 92.50% |
 
-以全体月费中位数（$70.35）和 80% 训练集流失率（26.54%）划分四象限：
+四象限只用 80% 训练集阈值切：月费中位数 $70.50、流失率 26.54%。历史总数和当前在网可入组人数分开列：
 
-| 价值风险象限 | 客户数 | 流失人数 | 象限流失率 | 平均月费 | 流失月费敞口 |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| 高价值高风险 | 2,043 | 1,079 | 52.81% | $87.98 | $94,751.80 |
-| 低价值高风险 | 1,832 | 576 | 31.44% | $42.34 | $26,095.30 |
-| 高价值低风险 | 1,472 | 158 | 10.73% | $94.29 | $15,633.60 |
-| 低价值低风险 | 1,696 | 56 | 3.30% | $35.39 | $2,650.15 |
+| 价值风险象限 | 历史客户数 | 已流失 | 在网可入组 | 象限流失率 | 平均月费 | 流失月费敞口 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 高价值高风险 | 2,025 | 1,070 | 955 | 52.84% | $88.13 | $94,117.95 |
+| 低价值高风险 | 1,850 | 585 | 1,265 | 31.62% | $42.61 | $26,729.15 |
+| 高价值低风险 | 1,466 | 157 | 1,309 | 10.71% | $94.39 | $15,563.15 |
+| 低价值低风险 | 1,702 | 57 | 1,645 | 3.35% | $35.52 | $2,720.60 |
 
-“高价值高风险”象限共 2,043 人（1:1 分组每组上限 1,021 人），实测流失率 52.81%。在 α = 0.05、功效 80% 下，检测 5 个百分点差异每组需要 1,569 人（超出上限），检测 8 个百分点差异每组需要 612 人（落在上限内）；与 [`docs/挽留实验设计.md`](docs/挽留实验设计.md) 中 56.5% 保守规划口径（每组 1,559 / 611 人）结论一致。
+高价值高风险按实测流失率 52.84% 算样本量。双侧 α = 0.05、功效 0.80 下，测 5 pp 下降要 1,569 人/组（共 3,138 人），测 8 pp 要 612 人/组（共 1,224 人）。看历史总数（每组 1,012 人）好像够测 8 pp，但已流失的 1,070 人没法入组，真正能打的在网客户只有 955 人（477 人/组），单期测 5 pp 差 1,092 人/组，连 8 pp 也差 135 人/组。真做实验得跨期滚动拉人，或放宽入组条件。
 
-### 4. 分层留出集多容量外呼排序与情景假设
+[`telco_da/experiment.py`](telco_da/experiment.py) 已按 `Contract × tenure_segment`（种子 42）把 955 名在网客户拆成对照 478 人和实验 477 人（5 层都在月付下）。均衡表 [`outputs/ab_balance.csv`](outputs/ab_balance.csv) 里，月费 SMD = 0.0257、在网时长 SMD = 0.0096、网络类型卡方 p = 0.8997；合同类型全是月付，卡方 p 值留空。详见 [`docs/挽留实验设计.md`](docs/挽留实验设计.md)。
 
-按分层 8:2 切分，仅在 80% 训练集统计“合同 × 在网分段 × 支付方式”流失率排序，再在 20% 留出集固定 5%–30% 容量评估：
+### 4. 五种排序对照、情景假设与外呼名单
 
-| 触达容量（人数） | 分组打分命中数 / 命中率 | 分组打分 Lift | 经验规则命中率（≤12月） | 随机期望命中率 |
-| :--- | ---: | ---: | ---: | ---: |
-| 5%（70 人） | 52 人 / 74.29% | 2.80× | 51.43% | 26.54% |
-| 10%（141 人） | 98 人 / 69.50% | 2.62× | 47.52% | 26.54% |
-| 20%（282 人） | 165 人 / 58.51% | 2.20× | 48.94% | 26.54% |
-| 30%（423 人） | 224 人 / 52.96% | 2.00× | 47.75% | 26.54% |
+在分层 8:2 留出集（n = 1,409，流失率 26.54%）上对比五种排序。`期望挽回月费` 按 `risk_prob × MonthlyCharges` 降序；PR-AUC 取平均精确率（AP）。10% 容量（141 人）结果如下：
 
-10% 容量（141 人）、单客触达成本 $50、假设成功率 30% 且多留存 12 个月时，按全体 ARPU（$64.76）估算净收益为 $15,797.93（ROI 224.1%）。全部 36 组情景见 [`outputs/campaign_scenarios.csv`](outputs/campaign_scenarios.csv)，口径定义见 [`docs/指标口径.md`](docs/指标口径.md)，书面分析见 [`docs/业务分析报告.md`](docs/业务分析报告.md)。
+| 排序方法 | 10% 命中数 | 命中率 | Lift | 覆盖流失月费（占比） | ROC-AUC | PR-AUC |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 逻辑回归概率 | 104 | 73.76% | 2.78× | $8,603.30（31.61%） | 0.836 | 0.630 |
+| 期望挽回月费 | 101 | 71.63% | 2.70× | $9,085.75（33.39%） | 0.813 | 0.596 |
+| 分组规则 | 98 | 69.50% | 2.62× | $6,692.35（24.59%） | 0.804 | 0.557 |
+| 在网不超过12个月 | 67 | 47.52% | 1.79× | $4,283.80（15.74%） | 0.674 | 0.388 |
+| 随机选择期望 | 37.4 | 26.54% | 1.00× | $2,723.42（10.01%） | 0.500 | 0.265 |
+
+想多命中人头，选逻辑回归概率（104 人）；想护住更多月费，期望挽回月费少命中 3 人，却多覆盖了 $482.45 的流失月费（33.39% 对 31.61%）。5%–30% 全档见 [`outputs/campaign_capacity.csv`](outputs/campaign_capacity.csv)。
+
+情景网格按分组规则命中数与训练集 ARPU（$64.93）算，共 144 组（4 容量 × 3 成本 × 3 成功率 × 4 留存月数），见 [`outputs/campaign_scenarios.csv`](outputs/campaign_scenarios.csv)。默认 10% 容量（141 人）、单客成本 $50、成功率 30%、多留 12 个月，净收益 $15,857.29（毛收益 $22,907.29、成本 $7,050.00，ROI 224.9%）。留存切到 6 / 18 / 24 月时，净收益是 $4,403.65 / $27,310.94 / $38,764.58。
+
+5,174 名在网客户的打分排期导出在 [`outputs/outbound_call_list.csv`](outputs/outbound_call_list.csv)（高风险 295 人、中风险 930 人、低风险 3,949 人），按期望月费敞口降序并带建议动作，看板第 5 页“在网外呼排期”Tab 可直接预览和下载。口径见 [`docs/指标口径.md`](docs/指标口径.md)，简报见 [`docs/业务分析报告.md`](docs/业务分析报告.md)。
 
 ## 目录结构
 
 ```text
 telco-churn-analysis/
-├── .streamlit/               # 暖纸与沉稳钢蓝主题配置
-├── data/                     # 原始电信客户数据 CSV（7,043 行）
+├── .github/workflows/ci.yml  # CI：ruff 检查与 pytest
+├── .streamlit/               # 暖象牙与钢蓝主题配置
+├── data/                     # 原始电信客户 CSV（7,043 行）
 ├── telco_da/
-│   ├── config.py             # 全局路径、随机种子与情景参数常量
-│   ├── load.py               # 数据质量核查与 TotalCharges 空值清洗
-│   ├── transform.py          # 在网、月费分段、增值服务计数与分层划分
-│   ├── db.py                 # SQLite 建表与查询执行器
-│   ├── segments.py           # 分群汇总与报表整合
-│   ├── stats.py              # 卡方检验、Mann–Whitney、drop_first L2 OR 与 VIF
-│   ├── campaign.py           # 8:2 留出集排序测算与 36 组情景收益网格
-│   ├── ai_assistant.py       # 脱敏汇总驱动的 AI 诊断与离线摘要回退
-│   └── report.py             # outputs/*.csv、13 表 Excel 与 summary.json 导出
-├── sql/                      # 01–07 SQLite 业务聚合脚本
-├── notebooks/                # 探索分析与 A/B 样本量 Notebook（含运行输出）
-├── outputs/                  # summary.json、13 份聚合 CSV、SQLite 库与 13 表 Excel
-├── docs/                     # 口径、业务报告、实验设计与 7 页看板截图
-├── tests/                    # 口径、SQL 一致性、统计、策略防泄漏与看板测试
-├── .env.example              # AI 诊断连接配置示例
-├── dashboard.py              # 7 页 Streamlit + Altair 交互看板
-└── run_analysis.py           # 全链路分析执行入口
+│   ├── config.py             # 路径、种子与情景参数（含 6/12/18/24 月）
+│   ├── load.py               # 数据质量检查与 TotalCharges 空值清洗
+│   ├── transform.py          # 先分层 8:2 划分，再算训练集月费中位数
+│   ├── db.py                 # SQLite 重建清理、索引与查询封装
+│   ├── segments.py           # 九维清单与训练集四象限
+│   ├── stats.py              # 卡方（Cramér's V + BH-FDR）、Mann–Whitney、Logit OR 与 VIF
+│   ├── campaign.py           # 五种排序留出集评估、144 组情景、5,174 人外呼名单
+│   ├── experiment.py         # 分层 1:1 随机分组、均衡检验与 ITT 评估器
+│   ├── ai_assistant.py       # 脱敏汇总驱动的 AI 诊断与离线回退
+│   └── report.py             # 16 份 CSV、16 表 Excel 与 summary.json 导出
+├── sql/                      # 01–07 SQLite 聚合脚本
+├── notebooks/                # 探索分析与样本量 Notebook（含输出）
+├── outputs/                  # summary.json、16 份 CSV、SQLite 库、16 表 Excel
+├── docs/                     # 口径、业务报告、实验设计与 7 张看板截图
+├── tests/                    # 18 项测试（加载、口径、SQL 对齐、统计、策略、实验、看板）
+├── .env.example              # AI 诊断环境变量示例
+├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
+├── requirements.txt          # 依赖清单
+├── dashboard.py              # 7 页 Streamlit + Altair 看板
+└── run_analysis.py           # 一键重跑脚本
 ```
 
 <details>
-<summary>展开查看：sql/ 查询脚本与 outputs/ 核心导出清单</summary>
+<summary>sql/ 脚本与 outputs/ 文件清单</summary>
 
 <br>
 
 | 文件 | 用途 |
 | :--- | :--- |
-| [`sql/01_kpi_overview.sql`](sql/01_kpi_overview.sql) – [`07_value_risk_matrix.sql`](sql/07_value_risk_matrix.sql) | 整体 KPI、9 维分群、合同×在网交叉、增值服务包、在网曲线、敞口帕累托、四象限 |
-| [`outputs/summary.json`](outputs/summary.json) | 看板与报告复核的核心指标汇总 |
-| `outputs/telco_analysis.xlsx` | 13 张工作表的自动化排版分析工作簿（含格式与首行冻结） |
-| `outputs/02_segment_churn.csv` / `outputs/03_cross_contract_tenure.csv` | 九维分群及合同与在网分段的交叉汇总 |
-| `outputs/dimension_tests.csv` / `driver_odds_ratios.csv` / `vif.csv` | 九维卡方与极差、drop_first L2 逻辑回归 OR 与带截距项 VIF |
-| `outputs/campaign_capacity.csv` / `campaign_scenarios.csv` | 5%–30% 容量三策略对照表与 36 组成本/成功率情景敏感性表 |
+| [`sql/01_kpi_overview.sql`](sql/01_kpi_overview.sql) – [`07_value_risk_matrix.sql`](sql/07_value_risk_matrix.sql) | 整体 KPI、九维分群、合同×在网交叉、增值服务包、在网曲线、帕累托、含在网人数的四象限 |
+| [`outputs/summary.json`](outputs/summary.json) | 核心汇总指标（看板与文档共用，含 `training_arpu`、`sample_sizes`、`logit` 伪 R²） |
+| `outputs/telco_analysis.xlsx` | 16 张工作表的 Excel（冻结首行、自动筛选、列宽约束与百分比/美元格式） |
+| `outputs/telco_analysis.sqlite` | 重建前自动删旧库并建 `(is_training, Contract, tenure_segment)` 索引 |
+| `outputs/02_segment_churn.csv` / `03_cross_contract_tenure.csv` / `06_pareto_exposure.csv` / `07_value_risk_matrix.csv` | 分群、交叉、帕累托、含在网人数的四象限 |
+| `outputs/dimension_tests.csv` / `driver_odds_ratios.csv` / `vif.csv` | 九维检验、去共线 Logit OR（含 95% CI 与 p 值）、VIF |
+| `outputs/campaign_capacity.csv` / `campaign_scenarios.csv` / `outbound_call_list.csv` | 5%–30% 容量排序对比、144 组情景网格、5,174 人外呼名单 |
+| `outputs/ab_assignment.csv` / `ab_balance.csv` | 955 名在网高价值高风险客户随机分组与均衡检验 |
+| `outputs/data_quality.csv` | 空字符串、重复编号与取值异常检查记录 |
 
 </details>
 
-## 局限说明
+## 局限
 
-- 数据是单次静态横截面，缺少入网日期、真实流失时间和历史外呼记录，做不了时间外回测，也不适用生存分析或估计真实干预增量。
-- 8:2 留出集规则排序反映的是静态横截面区分度，不等于线上挽留转化率；净收益测算依赖触达成本、成功率和留存月数假设。
-- 逻辑回归 Odds Ratio 只用来交叉核对多变量方向，没有做特征筛选和超参调优，不能直接把单个系数当成干预效果。
+- 只有一份静态横截面，缺入网时间、流失日期和历史外呼记录，做不了时间外回测、生存分析或真实因果估计。
+- 8:2 留出集排序测的是静态区分度，不代表线上挽留率；情景净收益强依赖单客成本、成功率和留存月数三个假设。
+- 逻辑回归没做正则化调参或非线性特征，只用来控住其他变量核对方向和显著性。
+- 在网高价值高风险池单期只有 955 人（477 人/组），按现基线撑不起 5 pp 或 8 pp 的单期 80% 功效检验；拿到真实回传之前，实验部分只能算方案和模拟试算。
 
 ## 参考与数据来源
 
-- 数据集：[Kaggle — Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)（7,043 行原始记录）
-- 统计与界面栈：[Pandas](https://pandas.pydata.org/) · [SciPy](https://scipy.org/) · [scikit-learn](https://scikit-learn.org/) · [statsmodels](https://www.statsmodels.org/) · [Altair](https://altair-viz.github.io/) · [Streamlit](https://streamlit.io/)
-- 方法说明：见 [`docs/指标口径.md`](docs/指标口径.md) 与 [`docs/业务分析报告.md`](docs/业务分析报告.md)。
+- 数据集：[Kaggle — Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)（7,043 行）
+- 工具栈：[Pandas](https://pandas.pydata.org/) · [SciPy](https://scipy.org/) · [scikit-learn](https://scikit-learn.org/) · [statsmodels](https://www.statsmodels.org/) · [Altair](https://altair-viz.github.io/) · [Streamlit](https://streamlit.io/)
+- 文档：[`docs/指标口径.md`](docs/指标口径.md)、[`docs/业务分析报告.md`](docs/业务分析报告.md)、[`docs/挽留实验设计.md`](docs/挽留实验设计.md)

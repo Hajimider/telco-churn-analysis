@@ -5,8 +5,16 @@ import pandas as pd
 
 
 def build_sqlite(df: pd.DataFrame, path: Path) -> sqlite3.Connection:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
     conn = sqlite3.connect(path)
-    df.to_sql("customers", conn, if_exists="replace", index=False)
+    try:
+        df.to_sql("customers", conn, index=False)
+        conn.execute("CREATE INDEX idx_customers_training_contract_tenure ON customers(is_training, Contract, tenure_segment)")
+        conn.commit()
+    except Exception:
+        conn.close()
+        raise
     return conn
 
 

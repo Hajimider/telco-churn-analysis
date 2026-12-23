@@ -2,7 +2,7 @@
 from telco_da.config import DATA
 from telco_da.load import load_customers
 from telco_da.stats import dimension_tests, driver_odds_ratios, mann_whitney_charges, sample_size_two_proportions
-from telco_da.transform import transform_customers
+from telco_da.transform import training_monthly_fee_median, transform_customers
 
 
 def test_sample_size_targets():
@@ -20,6 +20,10 @@ def test_nine_dimension_tests_and_monthly_fee_test():
     }
     tests = dimension_tests(customers, columns)
     assert len(tests) == 9
+    assert tests.cramers_v.between(0, 1).all()
+    assert tests.p_adj_fdr.between(0, 1).all()
+    assert tests.p_adj_bonferroni.between(0, 1).all()
+    assert tests.loc[tests.dimension.eq("合同类型"), "cramers_v"].item() > .40
     assert tests.p_value.between(0, 1).all()
     assert tests.churn_rate_range.is_monotonic_decreasing
     result = mann_whitney_charges(customers)
@@ -32,9 +36,14 @@ def test_logistic_odds_ratios_and_vif_include_intercept():
     customers = transform_customers(raw)
     odds_ratios, vif = driver_odds_ratios(customers)
     assert odds_ratios.odds_ratio.gt(0).all()
-    for column in ("Contract", "Partner", "Dependents", "InternetService", "OnlineSecurity", "TechSupport", "PaperlessBilling", "PaymentMethod"):
-        dummies = [name for name in odds_ratios.feature if name.startswith(f"{column}_")]
-        assert len(dummies) == customers[column].nunique() - 1
+    assert "OnlineSecurity_No internet service" not in set(odds_ratios.feature)
+    assert "TechSupport_No internet service" not in set(odds_ratios.feature)
+    no_internet = odds_ratios.set_index("feature").loc["InternetService_No"]
+    assert 0.40 < no_internet.odds_ratio < 0.55
+    assert {"ci_low", "ci_high", "p_value", "significant"}.issubset(odds_ratios.columns)
     assert vif.feature.iloc[0] == "const"
     assert vif.vif.notna().all()
+    assert vif.loc[vif.feature.ne('const'), 'vif'].max() < 10
+    assert 0.40 < odds_ratios.set_index('feature').loc['InternetService_No', 'odds_ratio'] < 0.55
+    assert training_monthly_fee_median(customers) == customers.loc[customers.is_training.eq(1), 'MonthlyCharges'].median()
 

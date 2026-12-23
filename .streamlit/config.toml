@@ -1,28 +1,41 @@
 [theme]
 base = "light"
-primaryColor = "#2465ad"
-backgroundColor = "#F5F1EB"
-secondaryBackgroundColor = "#FFFDF9"
-textColor = "#263238"
-borderColor = "#ded6cb"
-dataframeHeaderBackgroundColor = "#eeeae1"
-chartCategoricalColors = ["#2465ad", "#4c5c96", "#a36a2f", "#a94a3e", "#78716c"]
-blueColor = "#2465ad"
-orangeColor = "#a36a2f"
-violetColor = "#4c5c96"
-redColor = "#a94a3e"
-grayColor = "#78716c"
-baseRadius = "10px"
-buttonRadius = "8px"
+primaryColor = "#1F4E79"
+backgroundColor = "#F6F4EF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1C1917"
+linkColor = "#1F4E79"
+codeTextColor = "#1C1917"
+codeBackgroundColor = "#EFECE6"
+borderColor = "#E5E0D8"
+dataframeBorderColor = "#E5E0D8"
+dataframeHeaderBackgroundColor = "#F1EDE6"
+chartCategoricalColors = ["#1F4E79", "#B84A39", "#5B7A96", "#8F8578", "#9CA3AF"]
+chartSequentialColors = ["#F5F1EB", "#E8DDD2", "#DCE6F0", "#C0D2E2", "#9CB7CF", "#7599B8", "#4F7A9F", "#33618B", "#1F4E79", "#153655"]
+blueColor = "#1F4E79"
+redColor = "#B84A39"
+orangeColor = "#9E6E42"
+greenColor = "#3B6E5C"
+violetColor = "#5B6B7C"
+grayColor = "#6B7280"
+font = "sans-serif"
+baseFontSize = 14
+baseFontWeight = 400
+headingFontSizes = ["28px", "20px", "16px", "14px", "13px", "12px"]
+headingFontWeights = [600, 600, 600, 500, 500, 500]
+linkUnderline = false
+baseRadius = "8px"
+buttonRadius = "6px"
 showWidgetBorder = true
 showSidebarBorder = true
 
 [theme.sidebar]
-backgroundColor = "#fbf8f3"
-secondaryBackgroundColor = "#FFFDF9"
-textColor = "#263238"
-borderColor = "#ded6cb"
-primaryColor = "#2465ad"
+backgroundColor = "#EFECE5"
+secondaryBackgroundColor = "#FFFFFF"
+codeBackgroundColor = "#E6E1D8"
+textColor = "#1C1917"
+borderColor = "#E0DBD2"
+primaryColor = "#1F4E79"
 
 [client]
 toolbarMode = "minimal"

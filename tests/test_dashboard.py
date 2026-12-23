@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run_page(page_index: int) -> AppTest:
     app = AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=60).run()
-    app.radio[0].set_value(app.radio[0].options[page_index]).run()
+    app.session_state["page_navigation"] = ["总览", "分群诊断", "交叉与曲线", "价值风险矩阵", "挽留测算", "实验设计", "AI 流失诊断"][page_index]
+    app.run()
     assert not app.exception
     return app
 
@@ -71,10 +72,19 @@ def test_online_diagnosis_normalizes_markdown_headings(monkeypatch):
     assert result.text == f"留存判断\n{body}\n\n样本 N < 30"
 
 
+def test_cross_service_radio_switches_to_aggregated_network_view():
+    app = run_page(2)
+    selector = next(radio for radio in app.radio if radio.key == 'service_view')
+    selector.set_value(selector.options[1]).run()
+    assert not app.exception
+    assert selector.value == selector.options[1]
+
+
 def test_campaign_and_experiment_controls_update_results():
     campaign = run_page(4)
     original = [metric.value for metric in campaign.metric]
     campaign.select_slider[0].set_value(0.2).run()
+    campaign.select_slider[3].set_value(18).run()
     assert not campaign.exception
     assert [metric.value for metric in campaign.metric] != original
 

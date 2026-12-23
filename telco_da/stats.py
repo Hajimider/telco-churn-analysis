@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from scipy.stats import chi2_contingency, mannwhitneyu, norm
-from sklearn.linear_model import LogisticRegression
+from statsmodels.stats.multitest import multipletests
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
 
@@ -18,9 +18,7 @@ def localize_feature(name: str) -> str:
         "Partner_Yes": "伴侣：是",
         "Dependents_Yes": "家属：是",
         "OnlineSecurity_Yes": "在线安全：是",
-        "OnlineSecurity_No internet service": "在线安全：无网络服务",
         "TechSupport_Yes": "技术支持：是",
-        "TechSupport_No internet service": "技术支持：无网络服务",
         "PaperlessBilling_Yes": "无纸化账单：是",
         "PaymentMethod_Credit card (automatic)": "支付方式：信用卡（自动）",
         "PaymentMethod_Electronic check": "支付方式：电子支票",
@@ -45,11 +43,26 @@ def dimension_tests(df: pd.DataFrame, columns: dict[str, str]) -> pd.DataFrame:
     rows = []
     for dimension, column in columns.items():
         table = pd.crosstab(df[column], df["churn_flag"])
-        _chi2, p_value, _, _ = chi2_contingency(table)
         churn_rates = df.groupby(column, observed=True)["churn_flag"].mean()
-        rate_range = float(churn_rates.max() - churn_rates.min())
-        rows.append({"dimension": dimension, "p_value": p_value, "churn_rate_range": rate_range})
-    return pd.DataFrame(rows).sort_values(["churn_rate_range", "p_value"], ascending=[False, True]).reset_index(drop=True)
+        effect_degrees = min(table.shape) - 1
+        if effect_degrees > 0:
+            chi2, p_value, _, _ = chi2_contingency(table, correction=False)
+            cramers_v = math.sqrt(chi2 / (table.to_numpy().sum() * effect_degrees))
+        else:
+            p_value, cramers_v = np.nan, np.nan
+        rows.append({
+            "dimension": dimension,
+            "p_value": p_value,
+            "cramers_v": cramers_v,
+            "churn_rate_range": float(churn_rates.max() - churn_rates.min()),
+        })
+    result = pd.DataFrame(rows)
+    valid = result.p_value.notna()
+    for column, method in (("p_adj_fdr", "fdr_bh"), ("p_adj_bonferroni", "bonferroni")):
+        result[column] = np.nan
+        if valid.any():
+            result.loc[valid, column] = multipletests(result.loc[valid, "p_value"], method=method)[1]
+    return result.sort_values(["churn_rate_range", "p_value"], ascending=[False, True]).reset_index(drop=True)
 
 
 def mann_whitney_charges(df: pd.DataFrame) -> dict[str, float]:
@@ -64,23 +77,61 @@ def mann_whitney_charges(df: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def driver_odds_ratios(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    categorical = ["Contract", "Partner", "Dependents", "InternetService", "OnlineSecurity", "TechSupport", "PaperlessBilling", "PaymentMethod"]
-    features = pd.get_dummies(df[categorical], drop_first=True, dtype=float)
-    features["Tenure per 12 months"] = df.tenure / 12
-    features["Monthly charge per $10"] = df.MonthlyCharges / 10
+def logistic_features(df: pd.DataFrame) -> pd.DataFrame:
+    levels = {
+        "Contract": ["One year", "Two year"],
+        "InternetService": ["Fiber optic", "No"],
+        "PaymentMethod": ["Credit card (automatic)", "Electronic check", "Mailed check"],
+        "Partner": ["Yes"],
+        "Dependents": ["Yes"],
+        "OnlineSecurity": ["Yes"],
+        "TechSupport": ["Yes"],
+        "PaperlessBilling": ["Yes"],
+    }
+    features = pd.DataFrame(
+        {
+            f"{column}_{level}": df[column].eq(level).fillna(False).astype(float)
+            for column, values in levels.items()
+            for level in values
+        },
+        index=df.index,
+    )
+    features["Tenure per 12 months"] = df.tenure.astype(float) / 12
+    features["Monthly charge per $10"] = df.MonthlyCharges.astype(float) / 10
     features["Senior citizen"] = df.SeniorCitizen.astype(float)
-    model = LogisticRegression(penalty="l2", solver="lbfgs", max_iter=1000, random_state=42)
-    model.fit(features, df.churn_flag)
-    odds_ratios = pd.DataFrame({
-        "feature": features.columns,
-        "coefficient": model.coef_[0],
-        "odds_ratio": np.exp(model.coef_[0]),
-    }).sort_values("odds_ratio", ascending=False).reset_index(drop=True)
+    return features
 
+
+def driver_odds_ratios(df: pd.DataFrame, include_pseudo_r2: bool = False) -> tuple[pd.DataFrame, pd.DataFrame] | tuple[pd.DataFrame, pd.DataFrame, float]:
+    train = df.loc[df.is_training.eq(1)]
+    features = logistic_features(train)
     design = sm.add_constant(features, has_constant="add")
+    matrix = design.to_numpy()
+    if np.linalg.matrix_rank(matrix) != matrix.shape[1]:
+        raise ValueError("训练集逻辑回归存在完全共线或常量特征")
+    model = sm.Logit(train.churn_flag, design)
+    result = model.fit(method="newton", maxiter=100, disp=False, warn_convergence=False)
+    if not result.mle_retvals["converged"]:
+        result = model.fit(method="bfgs", maxiter=500, disp=False)
+        if not result.mle_retvals["converged"]:
+            raise ValueError("训练集逻辑回归未收敛")
+    interval = np.exp(result.conf_int())
+    odds_ratios = pd.DataFrame({
+        "feature": design.columns,
+        "coefficient": result.params.to_numpy(),
+        "odds_ratio": np.exp(result.params.to_numpy()),
+        "ci_low": interval.iloc[:, 0].to_numpy(),
+        "ci_high": interval.iloc[:, 1].to_numpy(),
+        "p_value": result.pvalues.to_numpy(),
+        "significant": result.pvalues.lt(.05).to_numpy(),
+    })
+    odds_ratios = odds_ratios.loc[odds_ratios.feature.ne("const")].sort_values(
+        "odds_ratio", ascending=False, ignore_index=True,
+    )
     vif = pd.DataFrame({
         "feature": design.columns,
-        "vif": [variance_inflation_factor(design.to_numpy(), index) for index in range(design.shape[1])],
+        "vif": [variance_inflation_factor(matrix, index) for index in range(matrix.shape[1])],
     })
+    if include_pseudo_r2:
+        return odds_ratios, vif, float(result.prsquared)
     return odds_ratios, vif

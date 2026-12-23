@@ -1,62 +1,97 @@
-import math
-
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, roc_auc_score
 
-from .config import CAMPAIGN_COSTS, CAMPAIGN_SUCCESS, RETAIN_MONTHS, SEED
+from .config import CAMPAIGN_COSTS, CAMPAIGN_SUCCESS, RETAIN_MONTHS_OPTIONS, SEED
+from .stats import logistic_features
+
+CAPACITIES = (.05, .10, .20, .30)
+RULE = "分组规则"
+LOGIT = "逻辑回归概率"
+EXPECTED_MRR = "期望挽回月费"
+EXPERIENCE = "在网不超过12个月"
+RANDOM = "随机选择期望"
+METHODS = (RULE, LOGIT, EXPECTED_MRR, EXPERIENCE, RANDOM)
 
 
-def campaign_analysis(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    holdout_size = max(2, math.ceil(len(df) * 0.2))
-    train, holdout = train_test_split(
-        df,
-        test_size=holdout_size,
-        random_state=SEED,
-        stratify=df.churn_flag,
-    )
+def fit_scoring_model(train: pd.DataFrame) -> LogisticRegression:
+    if not train.is_training.eq(1).all():
+        raise ValueError("打分模型只接受训练集")
+    model = LogisticRegression(solver="lbfgs", max_iter=1000, random_state=SEED)
+    return model.fit(logistic_features(train), train.churn_flag)
+
+
+def campaign_analysis(df: pd.DataFrame, model: LogisticRegression | None = None) -> tuple[pd.DataFrame, pd.DataFrame] | tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    legacy = model is None
+    if model is None:
+        train = df.sample(frac=.8, random_state=SEED)
+        train = train.assign(is_training=1)
+        model = fit_scoring_model(train)
+    else:
+        train = df.loc[df.is_training.eq(1)]
+    holdout = df.loc[df.is_training.eq(0)].copy()
     risk_columns = ["Contract", "tenure_segment", "PaymentMethod"]
     risk_rates = train.groupby(risk_columns, observed=True).churn_flag.mean()
-    holdout = holdout.copy()
     holdout["rule_score"] = pd.MultiIndex.from_frame(holdout[risk_columns]).map(risk_rates).fillna(train.churn_flag.mean())
     holdout["experience_score"] = holdout.tenure.le(12).astype(int)
-    total_churn_rate = float(holdout.churn_flag.mean())
-    ranking_rows, scenario_rows = [], []
-    for capacity in (0.05, 0.1, 0.2, 0.3):
-        selected_count = max(1, round(len(holdout) * capacity))
-        ranked = {}
-        for method, score in (("分组规则", "rule_score"), ("在网不超过12个月", "experience_score")):
-            selected = holdout.sort_values([score, "customerID"], ascending=[False, True], kind="mergesort").head(selected_count)
-            hits = int(selected.churn_flag.sum())
-            ranked[method] = hits
-            ranking_rows.append({
-                "capacity": capacity,
-                "method": method,
-                "selected": selected_count,
-                "hits": hits,
-                "hit_rate": hits / selected_count,
-                "lift": hits / selected_count / total_churn_rate if total_churn_rate else 0,
+    holdout["risk_prob"] = model.predict_proba(logistic_features(holdout))[:, 1]
+    holdout["expected_mrr"] = holdout.risk_prob * holdout.MonthlyCharges
+    holdout["churned_mrr"] = holdout.MonthlyCharges.where(holdout.churn_flag.eq(1), 0.0)
+
+    labels = holdout.churn_flag
+    baseline = float(labels.mean())
+    total_mrr = float(holdout.churned_mrr.sum())
+    arpu = float(train.MonthlyCharges.mean())
+    rankings, scenarios = [], []
+    for method, score in zip(METHODS, ("rule_score", "risk_prob", "expected_mrr", "experience_score", None)):
+        ordered = None if score is None else holdout.sort_values([score, "customerID"], ascending=[False, True])
+        auc = .5 if score is None else roc_auc_score(labels, holdout[score])
+        # PR-AUC uses the non-interpolated average precision convention.
+        pr_auc = baseline if score is None else average_precision_score(labels, holdout[score])
+        for capacity in CAPACITIES:
+            n = max(1, round(len(holdout) * capacity))
+            if ordered is None:
+                hits, covered_mrr = n * baseline, n / len(holdout) * total_mrr
+            else:
+                selected = ordered.head(n)
+                hits, covered_mrr = int(selected.churn_flag.sum()), float(selected.churned_mrr.sum())
+            hit_rate = hits / n
+            rankings.append({
+                "capacity": capacity, "method": method, "selected": n, "hits": hits,
+                "hit_rate": hit_rate, "lift": hit_rate / baseline, "roc_auc": auc, "pr_auc": pr_auc,
+                "covered_churn_mrr": covered_mrr, "covered_churn_mrr_share": covered_mrr / total_mrr if total_mrr else 0.0,
             })
-        expected_hits = selected_count * total_churn_rate
-        ranking_rows.append({
-            "capacity": capacity,
-            "method": "随机选择期望",
-            "selected": selected_count,
-            "hits": expected_hits,
-            "hit_rate": total_churn_rate,
-            "lift": 1.0,
-        })
-        for cost in CAMPAIGN_COSTS:
-            for success in CAMPAIGN_SUCCESS:
-                retained = ranked["分组规则"] * success
-                revenue = retained * float(df.MonthlyCharges.mean()) * RETAIN_MONTHS
-                scenario_rows.append({
-                    "capacity": capacity,
-                    "contact_cost": cost,
-                    "success_rate": success,
-                    "retain_months": RETAIN_MONTHS,
-                    "selected": selected_count,
-                    "expected_retained": retained,
-                    "expected_value": revenue,
-                    "net_value": revenue - selected_count * cost,
-                })
-    return pd.DataFrame(ranking_rows), pd.DataFrame(scenario_rows), train
+            if method != RULE:
+                continue
+            for cost in CAMPAIGN_COSTS:
+                for success in CAMPAIGN_SUCCESS:
+                    for months in RETAIN_MONTHS_OPTIONS:
+                        retained = hits * success
+                        revenue = retained * arpu * months
+                        scenarios.append({
+                            "capacity": capacity, "contact_cost": cost, "success_rate": success,
+                            "retain_months": months, "selected": n, "expected_retained": retained,
+                            "expected_value": revenue, "net_value": revenue - n * cost,
+                        })
+    result = (pd.DataFrame(rankings), pd.DataFrame(scenarios))
+    return (*result, train) if legacy else result
+
+
+def build_outbound_call_list(df: pd.DataFrame, model: LogisticRegression) -> pd.DataFrame:
+    columns = [
+        "priority_rank", "customerID", "risk_prob", "risk_tier", "MonthlyCharges", "expected_mrr_at_risk",
+        "Contract", "tenure_segment", "recommended_action",
+    ]
+    active = df.loc[df.Churn.eq("No")].copy()
+    if active.empty:
+        return pd.DataFrame(columns=columns)
+    active["risk_prob"] = model.predict_proba(logistic_features(active))[:, 1]
+    active["risk_tier"] = pd.cut(active.risk_prob, [-1, .30, .60, 1], labels=["低", "中", "高"], right=False)
+    active["risk_tier"] = active.risk_tier.astype("string").fillna("高")
+    active["expected_mrr_at_risk"] = active.risk_prob * active.MonthlyCharges
+    active = active.sort_values(["expected_mrr_at_risk", "risk_prob", "customerID"], ascending=[False, False, True])
+    active.insert(0, "priority_rank", range(1, len(active) + 1))
+    active["recommended_action"] = "低优先级，保留常规触达"
+    active.loc[active.risk_tier.eq("中"), "recommended_action"] = "复核月费与套餐使用情况"
+    active.loc[active.risk_tier.eq("高"), "recommended_action"] = "优先外呼，核查账单及服务体验"
+    return active[columns].reset_index(drop=True)
