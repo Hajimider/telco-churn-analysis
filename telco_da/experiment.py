@@ -43,29 +43,61 @@ def balance_check(df: pd.DataFrame, assignment: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def evaluate_experiment(assignment: pd.DataFrame, results: pd.DataFrame, alpha: float = .05) -> dict:
+def evaluate_experiment(
+    assignment: pd.DataFrame,
+    results: pd.DataFrame,
+    alpha: float = .05,
+    expected_control_share: float = .5,
+) -> dict:
+    """Evaluate an ITT experiment, allowing a partial return subset.
+
+    Assignment remains the source of truth for arm labels. Returned rows must
+    be unique, known assigned customers, and contain valid outcome values. A
+    missing return is reported and contributes to the SRM warning rather than
+    preventing evaluation.
+    """
     if not 0 < alpha < 1:
-        raise ValueError("显著性水平必须在 0 和 1 之间")
-    missing = set(RESULT_COLUMNS).difference(results)
+        raise ValueError("alpha must be between 0 and 1")
+    if not 0 < expected_control_share < 1:
+        raise ValueError("expected_control_share must be between 0 and 1")
+    missing = set(RESULT_COLUMNS).difference(results.columns)
     if missing:
-        raise ValueError(f"回传缺少列：{', '.join(sorted(missing))}")
-    if assignment.empty or not assignment.arm.isin(ARMS).all() or assignment.customerID.duplicated().any():
-        raise ValueError("分组必须使用唯一客户编号并包含有效组别")
-    if results.customerID.duplicated().any() or set(results.customerID) != set(assignment.customerID):
-        raise ValueError("ITT 需要每位已分组客户恰好回传一行，请核对客户编号")
-    joined = assignment[["customerID", "arm"]].merge(results[RESULT_COLUMNS], on="customerID", validate="one_to_one")
+        raise ValueError(f"missing return columns: {', '.join(sorted(missing))}")
+    if assignment.empty:
+        raise ValueError("assignment must not be empty")
+
+    assigned = assignment.copy()
+    returned = results.loc[:, RESULT_COLUMNS].copy()
+    assigned["customerID"] = assigned["customerID"].astype(str).str.strip()
+    returned["customerID"] = returned["customerID"].astype(str).str.strip()
+    if (
+        assigned["customerID"].eq("").any()
+        or returned["customerID"].eq("").any()
+        or not assigned.arm.isin(ARMS).all()
+        or assigned.customerID.duplicated().any()
+    ):
+        raise ValueError("assignment must contain unique customerID values and valid arms")
+    if returned.customerID.duplicated().any():
+        raise ValueError("results contains duplicate customerID values")
+    unknown = set(returned.customerID).difference(assigned.customerID)
+    if unknown:
+        raise ValueError("results contains unknown customerID values")
+
+    joined = assigned[["customerID", "arm"]].merge(returned, on="customerID", validate="one_to_one")
     for column in RESULT_COLUMNS[1:]:
         joined[column] = pd.to_numeric(joined[column], errors="coerce")
-        if not np.isfinite(joined[column].to_numpy(dtype=float)).all() or joined[column].lt(0).any():
-            raise ValueError(f"{column} 必须为有限非负数")
+        values = joined[column].to_numpy(dtype=float)
+        if not np.isfinite(values).all() or joined[column].lt(0).any():
+            raise ValueError(f"{column} must contain finite non-negative values")
     if not joined.churned.isin([0, 1]).all():
-        raise ValueError("churned 必须为 0 或 1")
+        raise ValueError("churned must be 0 or 1")
+
     by_arm = joined.groupby("arm").agg(
         n=("churned", "size"), churned=("churned", "sum"),
         revenue=("retained_revenue", "mean"), cost=("contact_cost", "mean"),
     ).reindex(ARMS)
-    if by_arm.n.isna().any():
-        raise ValueError("实验组和对照组都必须有样本")
+    if by_arm.n.isna().any() or (by_arm.n == 0).any():
+        raise ValueError("both control and treatment groups need at least one returned row")
     n_c, n_t = (int(n) for n in by_arm.n)
     u_c, u_t = (int(n) for n in by_arm.churned)
     p_c, p_t = u_c / n_c, u_t / n_t
@@ -74,7 +106,6 @@ def evaluate_experiment(assignment: pd.DataFrame, results: pd.DataFrame, alpha: 
     se_pooled = np.sqrt(pooled * (1 - pooled) * (1 / n_c + 1 / n_t))
     z = reduction / se_pooled if se_pooled else 0.0
 
-    # Newcombe-Wilson difference interval remains meaningful at boundary rates.
     z_crit = norm.ppf(1 - alpha / 2)
     intervals = []
     for rate, n in ((p_c, n_c), (p_t, n_t)):
@@ -87,7 +118,18 @@ def evaluate_experiment(assignment: pd.DataFrame, results: pd.DataFrame, alpha: 
     inc_revenue = float((by_arm.revenue[TREATMENT] - by_arm.revenue[CONTROL]) * n_t)
     inc_cost = float((by_arm.cost[TREATMENT] - by_arm.cost[CONTROL]) * n_t)
     net = inc_revenue - inc_cost
-    srm = chisquare([n_c, n_t])
+    n_total = len(assigned)
+    n_returned = n_c + n_t
+    srm = chisquare(
+        [n_c, n_t],
+        f_exp=[n_returned * expected_control_share, n_returned * (1 - expected_control_share)],
+    )
+    assigned_control = int(assigned.arm.eq(CONTROL).sum())
+    assigned_treatment = int(assigned.arm.eq(TREATMENT).sum())
+    missing_control = assigned_control - n_c
+    missing_treatment = assigned_treatment - n_t
+    return_rate = float(n_returned / n_total)
+    srm_warning = bool(float(srm.pvalue) < .01 or missing_control > 0 or missing_treatment > 0)
     return {
         "control_n": n_c, "treatment_n": n_t, "control_churn_rate": p_c, "treatment_churn_rate": p_t,
         "srm_chi2": float(srm.statistic), "srm_p_value": float(srm.pvalue),
@@ -96,6 +138,9 @@ def evaluate_experiment(assignment: pd.DataFrame, results: pd.DataFrame, alpha: 
         "ci_high": float(reduction + np.hypot(hi_c - p_c, p_t - lo_t)),
         "incremental_revenue": inc_revenue, "incremental_cost": inc_cost, "net_value": net,
         "roi": net / inc_cost if inc_cost > 0 else None,
+        "assigned_control": assigned_control, "assigned_treatment": assigned_treatment,
+        "missing_control": missing_control, "missing_treatment": missing_treatment,
+        "return_rate": return_rate, "srm_warning": srm_warning,
     }
 
 

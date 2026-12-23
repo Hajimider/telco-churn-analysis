@@ -203,6 +203,62 @@ def campaign_heatmap_data(scenarios: pd.DataFrame, capacity: float, months: int)
     return grid
 
 
+def format_experiment_evaluation(outcome: dict) -> tuple[list[tuple[str, str]], list[str]]:
+    """Format experiment evaluation table rows and SRM/missing-return warnings."""
+    total_assigned = outcome["assigned_control"] + outcome["assigned_treatment"]
+    total_returned = outcome["control_n"] + outcome["treatment_n"]
+    missing_control = outcome["missing_control"]
+    missing_treatment = outcome["missing_treatment"]
+    missing_total = missing_control + missing_treatment
+    srm_p = float(outcome["srm_p_value"])
+    srm_p_text = f"{srm_p:.2e}" if 0 < srm_p < 0.0001 else f"{srm_p:.4f}"
+    roi = outcome["roi"]
+
+    warnings: list[str] = []
+    if srm_p < 0.01:
+        warnings.append(f"检测到样本比例失衡（SRM 卡方 p = {srm_p_text} < 0.01）。")
+    if missing_total > 0:
+        warnings.append(
+            f"存在 {missing_total:,} 名已分组客户未回传（对照组缺失 {missing_control:,} 人，"
+            f"实验组缺失 {missing_treatment:,} 人，回传完整率 {outcome['return_rate']:.1%}）。"
+        )
+    if outcome.get("srm_warning") and not warnings:
+        warnings.append("检测到回传异常告警（SRM / 样本完整性检查未通过）。")
+    if warnings:
+        warnings.append("请先排查分流执行或回传日志缺失，暂缓依据当前结果放量。")
+
+    rows = [
+        (
+            "回传完整率",
+            (
+                f"{outcome['return_rate']:.1%}（已回传 {total_returned:,} / 已分组 {total_assigned:,}，"
+                f"缺失 {missing_total:,}）"
+            ),
+        ),
+        (
+            "对照组流失率",
+            (
+                f"{outcome['control_churn_rate']:.2%}（回传 {outcome['control_n']:,} / "
+                f"已分组 {outcome['assigned_control']:,}，缺失 {missing_control:,}）"
+            ),
+        ),
+        (
+            "实验组流失率",
+            (
+                f"{outcome['treatment_churn_rate']:.2%}（回传 {outcome['treatment_n']:,} / "
+                f"已分组 {outcome['assigned_treatment']:,}，缺失 {missing_treatment:,}）"
+            ),
+        ),
+        ("SRM 卡方 p 值", f"{srm_p_text}（{'告警' if outcome['srm_warning'] else '正常'}）"),
+        ("ITT 降幅（对照组 − 实验组）", f"{outcome['churn_reduction'] * 100:+.2f} pp"),
+        ("双比例 Z 检验 p 值", f"{outcome['p_value']:.4f}"),
+        ("降幅 95% CI", f"[{outcome['ci_low'] * 100:+.2f}, {outcome['ci_high'] * 100:+.2f}] pp"),
+        ("增量净收益", money(outcome["net_value"])),
+        ("增量 ROI", f"{roi:.1%}" if roi is not None else "不适用"),
+    ]
+    return rows, warnings
+
+
 def diagnosis_evidence(summary: dict) -> dict[str, list[str]]:
     strongest = summary["strongest_dimension"]
     cross = load_data("03_cross_contract_tenure")
@@ -1312,8 +1368,8 @@ elif page == "实验设计":
         with tab_eval:
             ret_mode = st.radio("回传来源", ["内置模拟", "上传 CSV"], horizontal=True, key="return_source")
             st.caption(
-                "内置模拟仅作试算。按 ITT 口径统计，每人一行，列名："
-                + " / ".join(RESULT_COLUMNS) + "。"
+                "内置模拟仅作试算。支持已分组客户子集回传以检测缺失与 SRM（禁止重复或未知客户编号）；"
+                "按 ITT 口径统计，列名：" + " / ".join(RESULT_COLUMNS) + "。"
             )
             try:
                 if ret_mode == "内置模拟":
@@ -1327,17 +1383,9 @@ elif page == "实验设计":
                     returns = pd.read_csv(uploaded, dtype={"customerID": "string"}) if uploaded is not None else None
                 if returns is not None:
                     outcome = evaluate_experiment(assignment, returns)
-                    roi = outcome["roi"]
-                    rows = [
-                        ("对照组流失率", f"{outcome['control_churn_rate']:.2%}（n={outcome['control_n']:,}）"),
-                        ("实验组流失率", f"{outcome['treatment_churn_rate']:.2%}（n={outcome['treatment_n']:,}）"),
-                        ("SRM 卡方 p 值", f"{outcome['srm_p_value']:.4f}"),
-                        ("ITT 降幅（对照组 − 实验组）", f"{outcome['churn_reduction'] * 100:+.2f} pp"),
-                        ("双比例 Z 检验 p 值", f"{outcome['p_value']:.4f}"),
-                        ("降幅 95% CI", f"[{outcome['ci_low'] * 100:+.2f}, {outcome['ci_high'] * 100:+.2f}] pp"),
-                        ("增量净收益", money(outcome["net_value"])),
-                        ("增量 ROI", f"{roi:.1%}" if roi is not None else "不适用"),
-                    ]
+                    rows, warnings = format_experiment_evaluation(outcome)
+                    if warnings:
+                        st.warning(" ".join(warnings), icon=":material/warning:")
                     st.dataframe(pd.DataFrame(rows, columns=["指标", "结果"]), hide_index=True, width="stretch")
             except (ValueError, UnicodeError) as exc:
                 st.error(f"无法计算回传结果。{exc}")

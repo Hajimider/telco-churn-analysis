@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
 [![SQLite](https://img.shields.io/badge/SQL-SQLite-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-18%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
+[![Pytest](https://img.shields.io/badge/Pytest-27%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
@@ -65,7 +65,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-18 条测试覆盖数据加载校验、卡方与 VIF、SQLite 7 份脚本与 DataFrame 对齐、分层留出集防泄漏、A/B 随机分组与回传评估、AI 离线摘要与校验，以及 7 页看板渲染与控件联动。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check .` 和 `pytest -q`。
+27 条测试覆盖数据加载校验、卡方与 VIF、SQLite 7 份脚本与 DataFrame 对齐、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与部分回传缺失/SRM 告警（含客户编号去空白及重复/未知拦截、常量协变量 SMD=0）、AI 离线摘要与实验可行性动态判断，以及 7 页看板渲染、控件联动与 SRM 告警展示。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check .` 和 `pytest -q`。
 
 </details>
 
@@ -107,7 +107,7 @@ python -m pytest -q
 
 ![实验设计：样本量规划参数、MDE 曲线与双 Tab 工作台](docs/dashboard_experiment.png)
 
-默认取“高价值高风险”实测流失率 52.8%（可切整体基线或自定义），曲线上画出当前在网每组 477 人上限。底部两个 Tab 分别放 955 名在网客户的分层 1:1 分组均衡表，和支持内置模拟或上传 CSV 的 ITT 回传复盘评估器。
+默认取“高价值高风险”实测流失率 52.8%（可切整体基线或自定义），曲线上画出当前在网每组 477 人上限。底部两个 Tab 分别放 955 名在网客户的分层 1:1 分组均衡表，和支持内置模拟或上传 CSV 的 ITT 回传复盘评估器（允许已分组客户子集回传以展示回传完整率、各组缺失人数并在失衡或丢样时给出 SRM 告警）。
 
 </details>
 
@@ -285,14 +285,14 @@ telco-churn-analysis/
 │   ├── segments.py           # 九维清单与训练集四象限
 │   ├── stats.py              # 卡方（Cramér's V + BH-FDR）、Mann–Whitney、Logit OR 与 VIF
 │   ├── campaign.py           # 五种排序留出集评估、144 组情景、5,174 人外呼名单
-│   ├── experiment.py         # 分层 1:1 随机分组、均衡检验与 ITT 评估器
+│   ├── experiment.py         # 分层 1:1 随机分组、均衡检验与部分回传/SRM 告警 ITT 评估器
 │   ├── ai_assistant.py       # 脱敏汇总驱动的 AI 诊断与离线回退
 │   └── report.py             # 16 份 CSV、16 表 Excel 与 summary.json 导出
 ├── sql/                      # 01–07 SQLite 聚合脚本
-├── notebooks/                # 探索分析与样本量 Notebook（含输出）
+├── notebooks/                # 无 matplotlib 依赖、已执行的 6 代码单元分析 Notebook
 ├── outputs/                  # summary.json、16 份 CSV、SQLite 库、16 表 Excel
 ├── docs/                     # 口径、业务报告、实验设计与 7 张看板截图
-├── tests/                    # 18 项测试（加载、口径、SQL 对齐、统计、策略、实验、看板）
+├── tests/                    # 27 项测试（加载、SQL 对齐、统计、防泄漏、实验 SRM、看板）
 ├── .env.example              # AI 诊断环境变量示例
 ├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
 ├── requirements.txt          # 依赖清单

@@ -86,20 +86,66 @@ def load_settings(env_file: Path | None = None) -> AISettings:
 
 
 def local_diagnosis(question: str, evidence: dict[str, list[str]]) -> str:
-    question = question.lower()
-    if any(term in question for term in ("实验", "样本量", "a/b", "5pp", "8pp", "mde")):
-        topic, takeaway = "实验设计", "在当前客群规模下，5 个百分点需要更多样本，8 个百分点可行。"
-        action = "优先验证较大效应，横截面基线仅供规划，实际效果由随机对照实验判断。"
-    elif any(term in question for term in ("roi", "触达", "排序", "留出集", "收益", "挽留")):
+    question_lower = question.lower()
+
+    def topic_facts(topic: str) -> list[str]:
+        if topic in evidence:
+            return evidence[topic]
+        candidates = []
+        for key, facts in evidence.items():
+            key_lower = str(key).lower()
+            if (
+                (topic == "实验设计" and any(token in key_lower for token in ("实验", "a/b", "experiment")))
+                or (topic == "高危客群" and any(token in key_lower for token in ("高危", "high")))
+                or topic in key_lower
+            ):
+                candidates.extend(facts)
+        if candidates:
+            return candidates
+        return next(iter(evidence.values()), [])
+
+    def integer_after(pattern: str, text: str) -> int | None:
+        match = re.search(pattern + r"[^0-9]{0,80}([0-9][0-9,]*)", text, re.IGNORECASE)
+        return int(match.group(1).replace(",", "")) if match else None
+
+    experiment_question = any(
+        term in question_lower
+        for term in ("实验", "样本量", "样本", "a/b", "5pp", "8pp", "mde")
+    )
+    if experiment_question:
+        topic = "实验设计"
+        facts = topic_facts(topic)
+        evidence_text_all = " ".join(str(fact) for fact in facts)
+        eligible = integer_after(r"(?:eligible_per_group|在网每组|每组最多|每组上限|在网池)", evidence_text_all)
+        need_5 = integer_after(r"(?:5\s*pp|5 个百分点)", evidence_text_all)
+        need_8 = integer_after(r"(?:8\s*pp|8 个百分点)", evidence_text_all)
+        if eligible is not None and need_8 is not None and eligible < need_8:
+            takeaway = (
+                f"在网池每组最多 {eligible:,} 人，低于 8pp 所需的 {need_8:,} 人，单期连 8pp 都不足，"
+                "需要扩充在网池或跨期累计后再开展实验。"
+            )
+        elif eligible is not None and need_5 is not None and eligible < need_5:
+            takeaway = (
+                f"在网池每组最多 {eligible:,} 人，低于 5pp 所需的 {need_5:,} 人，当前单期只能规划更大的效果，"
+                "应扩充在网池或跨期累计样本。"
+            )
+        elif eligible is not None and need_8 is not None:
+            takeaway = f"在网池每组最多 {eligible:,} 人，高于 8pp 所需的 {need_8:,} 人，可在当前池中规划 8pp 实验。"
+        else:
+            takeaway = "实验可行性应以证据中的在网池上限和目标效果所需样本量共同判断。"
+        action = "优先按随机对照实验验证增量效果，历史池规模只用于规划，实际结论以在网回传结果为准。"
+    elif any(term in question_lower for term in ("roi", "触达", "排序", "留出集", "收益", "挽留")):
         topic, takeaway = "挽留测算", "10% 容量下分组排序命中较多，净收益随情景假设变化。"
         action = "可先用小批量随机对照验证真实增量，横截面排序命中与情景收益均不能推断干预效果。"
-    elif any(term in question for term in ("敞口", "帕累托", "81.1", "前 4", "前四")):
+    elif any(term in question_lower for term in ("敞口", "帕累托", "81.1", "前 4", "前四")):
         topic, takeaway = "月费敞口", "流失月费敞口集中在月付组合，0–6 月组占比最高。"
         action = "可优先核查月付早期客户的服务摩擦，横截面分组无法判定干预能否降低流失。"
     else:
         topic, takeaway = "高危客群", "按分组流失率极差，在网时长是差异最大的业务维度。"
         action = "可优先排查月付早期客户的流失线索，横截面关联无法确认独立影响或因果。"
-    evidence_text = "；".join(fact.strip().rstrip("。") for fact in evidence[topic][:3])
+
+    facts = topic_facts(topic)
+    evidence_text = "；".join(str(fact).strip().rstrip("。.") for fact in facts[:3])
     return (
         f"{takeaway} 这意味着留存团队可以先把资源放到更值得核实的客群上，再结合触达反馈调整名单。\n\n"
         f"看板数据提供了这项判断的依据：{evidence_text}。这些指标描述的是当前客户之间的差异，"

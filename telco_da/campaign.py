@@ -23,13 +23,29 @@ def fit_scoring_model(train: pd.DataFrame) -> LogisticRegression:
 
 def campaign_analysis(df: pd.DataFrame, model: LogisticRegression | None = None) -> tuple[pd.DataFrame, pd.DataFrame] | tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     legacy = model is None
-    if model is None:
-        train = df.sample(frac=.8, random_state=SEED)
-        train = train.assign(is_training=1)
-        model = fit_scoring_model(train)
+    source = df.copy()
+    if "is_training" in source.columns:
+        train = source.loc[source.is_training.eq(1)].copy()
+        holdout = source.loc[source.is_training.eq(0)].copy()
     else:
-        train = df.loc[df.is_training.eq(1)]
-    holdout = df.loc[df.is_training.eq(0)].copy()
+        # Compatibility input without a pre-defined split. Create mutually
+        # exclusive, stratified partitions and mark them for model fitting.
+        from sklearn.model_selection import train_test_split
+
+        train, holdout = train_test_split(
+            source,
+            test_size=0.2,
+            random_state=SEED,
+            stratify=source["churn_flag"],
+        )
+        train = train.assign(is_training=1)
+        holdout = holdout.assign(is_training=0)
+    if train.empty or holdout.empty:
+        raise ValueError("train and holdout partitions must both contain rows")
+    if model is None:
+        model = fit_scoring_model(train)
+    elif not train.is_training.eq(1).all():
+        raise ValueError("scoring model training rows must be marked is_training=1")
     risk_columns = ["Contract", "tenure_segment", "PaymentMethod"]
     risk_rates = train.groupby(risk_columns, observed=True).churn_flag.mean()
     holdout["rule_score"] = pd.MultiIndex.from_frame(holdout[risk_columns]).map(risk_rates).fillna(train.churn_flag.mean())
