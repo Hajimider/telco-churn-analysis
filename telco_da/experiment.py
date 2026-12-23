@@ -130,6 +130,46 @@ def evaluate_experiment(
     missing_treatment = assigned_treatment - n_t
     return_rate = float(n_returned / n_total)
     srm_warning = bool(float(srm.pvalue) < .01 or missing_control > 0 or missing_treatment > 0)
+
+    stratified = {
+        "stratified_churn_reduction": None,
+        "stratified_se": None,
+        "stratified_p_value": None,
+        "stratified_ci_low": None,
+        "stratified_ci_high": None,
+        "strata_used": None,
+    }
+    if "stratum" in assigned.columns:
+        stratified_joined = assigned[["customerID", "stratum"]].merge(
+            joined[["customerID", "arm", "churned"]], on="customerID", how="inner", validate="one_to_one",
+        )
+        strata = []
+        for stratum_name, group in stratified_joined.dropna(subset=["stratum"]).groupby("stratum", sort=True, observed=True):
+            control = group.loc[group.arm.eq(CONTROL), "churned"]
+            treatment = group.loc[group.arm.eq(TREATMENT), "churned"]
+            if control.empty or treatment.empty:
+                continue
+            assigned_n = int(assigned.stratum.eq(stratum_name).sum())
+            strata.append((assigned_n, control.mean(), treatment.mean(), len(control), len(treatment)))
+        if len(strata) > 1:
+            total = sum(item[0] for item in strata)
+            weights = np.asarray([item[0] / total for item in strata], dtype=float)
+            differences = np.asarray([item[1] - item[2] for item in strata], dtype=float)
+            variances = np.asarray([
+                item[1] * (1 - item[1]) / item[3] + item[2] * (1 - item[2]) / item[4]
+                for item in strata
+            ])
+            stratified_ate = float(np.dot(weights, differences))
+            stratified_se = float(np.sqrt(np.sum(weights**2 * variances)))
+            stratified_z = stratified_ate / stratified_se if stratified_se else (0.0 if stratified_ate == 0 else np.inf)
+            stratified.update({
+                "stratified_churn_reduction": stratified_ate,
+                "stratified_se": stratified_se,
+                "stratified_p_value": float(2 * norm.sf(abs(stratified_z))),
+                "stratified_ci_low": float(stratified_ate - z_crit * stratified_se),
+                "stratified_ci_high": float(stratified_ate + z_crit * stratified_se),
+                "strata_used": len(strata),
+            })
     return {
         "control_n": n_c, "treatment_n": n_t, "control_churn_rate": p_c, "treatment_churn_rate": p_t,
         "srm_chi2": float(srm.statistic), "srm_p_value": float(srm.pvalue),
@@ -141,13 +181,18 @@ def evaluate_experiment(
         "assigned_control": assigned_control, "assigned_treatment": assigned_treatment,
         "missing_control": missing_control, "missing_treatment": missing_treatment,
         "return_rate": return_rate, "srm_warning": srm_warning,
+        **stratified,
     }
 
 
-def simulate_returns(assignment: pd.DataFrame, seed: int = SEED) -> pd.DataFrame:
+def simulate_returns(
+    assignment: pd.DataFrame, seed: int = SEED, control_rate: float = .528, treatment_rate: float = .448,
+) -> pd.DataFrame:
+    if not 0 <= control_rate <= 1 or not 0 <= treatment_rate <= 1:
+        raise ValueError("control_rate and treatment_rate must be between 0 and 1")
     rng = np.random.default_rng(seed)
     treatment = assignment.arm.eq(TREATMENT)
-    churned = (rng.random(len(assignment)) < np.where(treatment, .21, .27)).astype(int)
+    churned = (rng.random(len(assignment)) < np.where(treatment, treatment_rate, control_rate)).astype(int)
     return pd.DataFrame({
         "customerID": assignment.customerID,
         "churned": churned,

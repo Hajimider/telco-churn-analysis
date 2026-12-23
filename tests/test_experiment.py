@@ -114,6 +114,61 @@ def test_results_customer_ids_are_trimmed_and_invalid_ids_rejected(customers):
         evaluate_experiment(assignment, unknown)
 
 
+def test_stratified_estimator_matches_hand_calculation_and_reduces_variance():
+    rows = []
+    returns = []
+    for label, control_churn, treatment_churn in (("high", 80, 70), ("low", 20, 10)):
+        for arm, churn_count in ((CONTROL, control_churn), (TREATMENT, treatment_churn)):
+            for index in range(100):
+                customer_id = f"{label}-{arm}-{index}"
+                rows.append({"customerID": customer_id, "arm": arm, "stratum": label})
+                returns.append({"customerID": customer_id, "churned": int(index < churn_count), "retained_revenue": 1.0, "contact_cost": 0.0})
+    assignment = pd.DataFrame(rows)
+    result = evaluate_experiment(assignment, pd.DataFrame(returns))
+
+    expected_ate = 0.5 * ((0.8 - 0.7) + (0.2 - 0.1))
+    expected_variance = 0.5**2 * (0.8 * 0.2 / 100 + 0.7 * 0.3 / 100) + 0.5**2 * (0.2 * 0.8 / 100 + 0.1 * 0.9 / 100)
+    expected_se = expected_variance**0.5
+    from scipy.stats import norm
+
+    expected_p = float(2 * norm.sf(abs(expected_ate / expected_se)))
+    assert result["strata_used"] == 2
+    assert result["stratified_churn_reduction"] == pytest.approx(expected_ate, abs=1e-15)
+    assert result["stratified_se"] == pytest.approx(expected_se, abs=1e-15)
+    assert result["stratified_p_value"] == pytest.approx(expected_p, abs=1e-15)
+    assert result["stratified_ci_low"] == pytest.approx(expected_ate - norm.ppf(.975) * expected_se, abs=1e-15)
+    assert result["stratified_ci_high"] == pytest.approx(expected_ate + norm.ppf(.975) * expected_se, abs=1e-15)
+    pooled_se = (0.5 * 0.5 / 200 + 0.4 * 0.6 / 200) ** 0.5
+    assert expected_se < pooled_se
+
+
+def test_stratified_edge_rates_and_missing_strata_are_stable():
+    assignment = pd.DataFrame({"customerID": ["c1", "c2", "t1", "t2"], "arm": [CONTROL, CONTROL, TREATMENT, TREATMENT], "stratum": ["a", "b", "a", "b"]})
+    for churn in (0, 1):
+        returns = pd.DataFrame({"customerID": assignment.customerID, "churned": [churn] * 4, "retained_revenue": [0.0] * 4, "contact_cost": [0.0] * 4})
+        result = evaluate_experiment(assignment, returns)
+        assert result["stratified_churn_reduction"] == 0
+        assert result["stratified_se"] == 0
+        assert result["stratified_p_value"] == 1
+        assert result["stratified_ci_low"] == result["stratified_ci_high"] == 0
+
+    one_stratum = assignment.assign(stratum="one")
+    assert evaluate_experiment(one_stratum, returns)["stratified_churn_reduction"] is None
+    assert evaluate_experiment(assignment.drop(columns="stratum"), returns)["strata_used"] is None
+
+
+def test_simulate_returns_uses_validatable_baseline_rates():
+    import inspect
+
+    parameters = inspect.signature(simulate_returns).parameters
+    assert parameters["control_rate"].default == 0.528
+    assert parameters["treatment_rate"].default == 0.448
+    assignment = pd.DataFrame({"customerID": ["a", "b"], "arm": [CONTROL, TREATMENT]})
+    assert simulate_returns(assignment, control_rate=0, treatment_rate=1).churned.tolist() == [0, 1]
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        simulate_returns(assignment, control_rate=1.1)
+
+
 def test_balance_check_constant_covariates_have_zero_smd(customers):
     assignment = build_ab_assignment(customers)
     constant = customers.copy()

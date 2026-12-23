@@ -123,6 +123,9 @@ def test_preset_question_only_selects_until_generate_is_clicked(monkeypatch):
     question, answer = app.session_state["diagnosis_answer"]
     assert question == QUESTIONS[1]
     assert answer.status == "本地摘要 · 在线结果不可用"
+    assert len(app.warning) == 1
+    assert "降级" in app.warning[0].value
+    assert "在线模型" in app.warning[0].value
 
 
 def test_ai_experiment_diagnosis_reports_insufficient_active_pool():
@@ -178,3 +181,72 @@ def test_experiment_page_partial_single_arm_drop_shows_srm_warning(monkeypatch):
     assert "缺失 200" in metrics["对照组流失率"]
     assert "缺失 0" in metrics["实验组流失率"]
     assert "告警" in metrics["SRM 卡方 p 值"]
+
+
+def test_overview_page_dynamic_median_diff_and_customer_count():
+    app = run_page(0)
+    captions = [caption.value for caption in app.caption]
+    assert any("$15.22" in text for text in captions)
+    assert all("$15.23" not in text for text in captions)
+    assert any("7,043" in text for text in [metric.value for metric in app.metric])
+
+
+def test_segment_page_shows_fdr_adjusted_p_value():
+    app = run_page(1)
+    labels = [metric.label for metric in app.metric]
+    assert "BH-FDR 校正 p 值" in labels
+    assert any("原始卡方 p =" in caption.value for caption in app.caption)
+
+
+def test_matrix_page_single_dim_pareto_is_localized():
+    app = run_page(3)
+    view_radio = next(radio for radio in app.radio if radio.key == "pareto_view")
+    view_radio.set_value("按单维度查看").run()
+    assert not app.exception
+
+    dim_box = next(box for box in app.selectbox if box.key == "pareto_dimension")
+    dim_box.set_value("合同类型").run()
+    assert not app.exception
+    contract_groups = set(app.dataframe[-1].value["分群"].astype(str))
+    assert "Month-to-month" not in contract_groups
+    assert "月付" in contract_groups
+
+    dim_box = next(box for box in app.selectbox if box.key == "pareto_dimension")
+    dim_box.set_value("网络类型").run()
+    assert not app.exception
+    net_groups = set(app.dataframe[-1].value["分群"].astype(str))
+    assert "Fiber optic" not in net_groups
+    assert "No" not in net_groups
+    assert "无网络" in net_groups
+
+
+def test_campaign_page_labels_rule_kpi_and_shows_reference_monthly_charge():
+    app = run_page(4)
+    labels = [metric.label for metric in app.metric]
+    assert all("分组规则" in label for label in labels)
+    captions = [caption.value for caption in app.caption]
+    assert any("65.87" in text and "16,190.64" in text and "64.93" in text for text in captions)
+    assert "命中均月费" in app.dataframe[1].value.columns
+    assert "参考净收益" in app.dataframe[2].value.columns
+
+
+def test_experiment_page_baseline_switch_updates_available_pool_cap():
+    app = run_page(5)
+    assert any(metric.value == "477" for metric in app.metric)
+
+    baseline_radio = next(radio for radio in app.radio if radio.key == "baseline_mode")
+    overall_option = next(opt for opt in baseline_radio.options if opt.startswith("整体"))
+    baseline_radio.set_value(overall_option).run()
+
+    assert not app.exception
+    assert any(metric.value == "2,587" for metric in app.metric)
+    assert any("全量在网池共 5,174 人" in caption.value for caption in app.caption)
+
+
+def test_experiment_page_renders_stratified_inference_fields():
+    app = run_page(5)
+    eval_df = app.dataframe[-1].value
+    metrics = dict(zip(eval_df["指标"], eval_df["结果"]))
+    assert "分层 ITT 降幅（5 层）" in metrics
+    assert "分层 Z 检验 p 值" in metrics
+    assert "分层降幅 95% CI" in metrics

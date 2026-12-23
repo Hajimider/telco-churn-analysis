@@ -9,6 +9,12 @@ def test_capacity_scenarios_and_stratified_holdout(customers):
     assert set(scenarios.contact_cost) == {30, 50, 80}
     assert set(scenarios.retain_months) == {6, 12, 18, 24}
     assert scenarios.net_value.notna().all()
+    assert ranking.hit_avg_monthly_charge.gt(0).all()
+    assert scenarios.hit_avg_monthly_charge.gt(0).all()
+    assert (scenarios.reference_expected_value == scenarios.expected_retained * scenarios.hit_avg_monthly_charge * scenarios.retain_months).all()
+    expected_reference_net = scenarios.expected_retained * scenarios.hit_avg_monthly_charge * scenarios.retain_months - scenarios.selected * scenarios.contact_cost
+    assert (scenarios.reference_net_value == expected_reference_net).all()
+    assert (scenarios.reference_roi == scenarios.reference_net_value / (scenarios.selected * scenarios.contact_cost)).all()
 
 
 def test_tie_breaking_is_deterministic(customers):

@@ -6,6 +6,11 @@ from .config import SEED
 SERVICE_COLUMNS = [
     "OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies",
 ]
+CATEGORY_LEVELS = {
+    "Contract": {"Month-to-month", "One year", "Two year"},
+    "InternetService": {"DSL", "Fiber optic", "No"},
+    "PaymentMethod": {"Bank transfer (automatic)", "Credit card (automatic)", "Electronic check", "Mailed check"},
+}
 
 
 def training_monthly_fee_median(df: pd.DataFrame) -> float:
@@ -14,6 +19,11 @@ def training_monthly_fee_median(df: pd.DataFrame) -> float:
 
 def transform_customers(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
+    for column, levels in CATEGORY_LEVELS.items():
+        if column not in out:
+            raise ValueError(f"缺少分类列 {column}")
+        if out[column].isna().any() or not out[column].isin(levels).all():
+            raise ValueError(f"{column} 必须非空且取合法值")
     if not out.Churn.isin(["Yes", "No"]).all():
         raise ValueError("Churn 必须为 Yes 或 No，才能分层抽样")
     if out[["tenure", "MonthlyCharges", "SeniorCitizen"]].isna().any().any():

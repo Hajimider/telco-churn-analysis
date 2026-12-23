@@ -68,14 +68,17 @@ def campaign_analysis(df: pd.DataFrame, model: LogisticRegression | None = None)
             n = max(1, round(len(holdout) * capacity))
             if ordered is None:
                 hits, covered_mrr = n * baseline, n / len(holdout) * total_mrr
+                hit_avg_monthly_charge = float(holdout.MonthlyCharges.mean())
             else:
                 selected = ordered.head(n)
                 hits, covered_mrr = int(selected.churn_flag.sum()), float(selected.churned_mrr.sum())
+                hit_avg_monthly_charge = float(selected.MonthlyCharges.mean())
             hit_rate = hits / n
             rankings.append({
                 "capacity": capacity, "method": method, "selected": n, "hits": hits,
                 "hit_rate": hit_rate, "lift": hit_rate / baseline, "roc_auc": auc, "pr_auc": pr_auc,
                 "covered_churn_mrr": covered_mrr, "covered_churn_mrr_share": covered_mrr / total_mrr if total_mrr else 0.0,
+                "hit_avg_monthly_charge": hit_avg_monthly_charge,
             })
             if method != RULE:
                 continue
@@ -84,10 +87,16 @@ def campaign_analysis(df: pd.DataFrame, model: LogisticRegression | None = None)
                     for months in RETAIN_MONTHS_OPTIONS:
                         retained = hits * success
                         revenue = retained * arpu * months
+                        reference_revenue = retained * hit_avg_monthly_charge * months
+                        reference_net = reference_revenue - n * cost
                         scenarios.append({
                             "capacity": capacity, "contact_cost": cost, "success_rate": success,
                             "retain_months": months, "selected": n, "expected_retained": retained,
                             "expected_value": revenue, "net_value": revenue - n * cost,
+                            "hit_avg_monthly_charge": hit_avg_monthly_charge,
+                            "reference_expected_value": reference_revenue,
+                            "reference_net_value": reference_net,
+                            "reference_roi": reference_net / (n * cost) if n * cost > 0 else None,
                         })
     result = (pd.DataFrame(rankings), pd.DataFrame(scenarios))
     return (*result, train) if legacy else result

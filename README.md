@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
 [![SQLite](https://img.shields.io/badge/SQL-SQLite-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-27%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
+[![Pytest](https://img.shields.io/badge/Pytest-39%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
@@ -65,7 +65,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-27 条测试覆盖数据加载校验、卡方与 VIF、SQLite 7 份脚本与 DataFrame 对齐、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与部分回传缺失/SRM 告警（含客户编号去空白及重复/未知拦截、常量协变量 SMD=0）、AI 离线摘要与实验可行性动态判断，以及 7 页看板渲染、控件联动与 SRM 告警展示。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check .` 和 `pytest -q`。
+39 条测试覆盖数据加载校验、卡方/VIF 与输入合法性校验、SQLite 7 份脚本全列对齐（含 `02_segment_churn`、`06_pareto_exposure`、`07_value_risk_matrix`）、Notebook 代码单元语法校验、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与分层 Neyman 方差推断/模拟基线校验/部分回传缺失与 SRM 告警、AI 离线摘要与在线降级显性提示，以及 7 页看板渲染、动态指标口径、基线联动与控件交互。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check --no-cache .`、`python -m compileall -q telco_da run_analysis.py` 和 `pytest -q -p no:cacheprovider`。
 
 </details>
 
@@ -107,7 +107,7 @@ python -m pytest -q
 
 ![实验设计：样本量规划参数、MDE 曲线与双 Tab 工作台](docs/dashboard_experiment.png)
 
-默认取“高价值高风险”实测流失率 52.8%（可切整体基线或自定义），曲线上画出当前在网每组 477 人上限。底部两个 Tab 分别放 955 名在网客户的分层 1:1 分组均衡表，和支持内置模拟或上传 CSV 的 ITT 回传复盘评估器（允许已分组客户子集回传以展示回传完整率、各组缺失人数并在失衡或丢样时给出 SRM 告警）。
+默认取“高价值高风险”实测流失率 52.8%（在网池每组上限 477 人），切到“整体（26.5%）”时上限与可行性自动联动至全量在网池 2,587 人/组；自定义基线会明确标出参考在网池。底部两个 Tab 分别放 955 名在网客户的分层 1:1 分组均衡表，和支持内置模拟（默认高危池 52.8% 对照 / 44.8% 实验）或上传 CSV 的 ITT 回传复盘评估器（支持子集回传、回传完整率、各组缺失与 SRM 告警，并在有效分层 ≥ 2 时并列输出分层加权 ITT 降幅、分层 Z 检验 p 值与 95% CI）。
 
 </details>
 
@@ -118,7 +118,7 @@ python -m pytest -q
 
 ![AI 流失诊断：引擎状态行、脱敏摘要折叠表与预设问题工作台](docs/dashboard_ai.png)
 
-配置走 `.env.example` 里的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`AI_TIMEOUT_SECONDS`（也兼容 `CHURN_AI_*` 和 `OPENAI_*` 前缀）。点常用问题只会填进输入框，点“生成 AI 诊断”才发请求；没配密钥时退回本地离线摘要。
+配置走 `.env.example` 里的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`AI_TIMEOUT_SECONDS`（也兼容 `CHURN_AI_*` 和 `OPENAI_*` 前缀）。点常用问题只会填进输入框，点“生成 AI 诊断”才发请求；界面显性区分在线诊断、未配置接口的本地离线摘要，以及在线调用失败/校验未通过后的降级告警。
 
 </details>
 
@@ -204,7 +204,7 @@ ORDER BY s.dimension, rate_rank, s.segment;
 
 月费对比上，流失组中位数 $79.65，高于留存组的 $64.43（双侧 Mann–Whitney U = 6,003,126，p = 3.31e-54）。
 
-之前版本直接给 `OnlineSecurity` 和 `TechSupport` 展开哑变量，结果这两列的“无网络服务”和 `InternetService_No` 重合在同一批 1,526 人上，算出三个 `VIF = ∞`。[`telco_da/stats.py`](telco_da/stats.py) 合并冗余列、只留 `InternetService_No`，拟合前先验满秩，再在 80% 训练集（n = 5,634）上跑 `statsmodels.Logit`（伪 R² = 0.278）。基准组为月付、DSL、银行自动转账、未开通对应服务；在网时长按每 12 个月、月费按每 $10 计：
+之前版本直接给 `OnlineSecurity` 和 `TechSupport` 展开哑变量，结果这两列的“无网络服务”和 `InternetService_No` 重合在同一批 1,526 人上，算出三个 `VIF = ∞`。[`telco_da/stats.py`](telco_da/stats.py) 合并冗余列、只留 `InternetService_No`，拟合前先验满秩，再在 80% 训练集（n = 5,634）上用无正则 `statsmodels.Logit` 做统计推断（伪 R² = 0.278）。注意项目中两套回归分工不同：推断与驱动因子解释走无正则 `statsmodels.Logit`，而留出集排序打分与在网外呼排期走默认 L2 正则的 `sklearn.LogisticRegression(solver="lbfgs", max_iter=1000)`，两者共用同一训练集与去共线特征集。基准组为月付、DSL、银行自动转账、未开通对应服务；在网时长按每 12 个月、月费按每 $10 计：
 
 | 特征 | 系数 | Odds Ratio | 95% CI | Wald p 值 | 显著（p < 0.05） |
 | :--- | ---: | ---: | :---: | ---: | :---: |
@@ -250,7 +250,7 @@ ORDER BY s.dimension, rate_rank, s.segment;
 
 高价值高风险按实测流失率 52.84% 算样本量。双侧 α = 0.05、功效 0.80 下，测 5 pp 下降要 1,569 人/组（共 3,138 人），测 8 pp 要 612 人/组（共 1,224 人）。看历史总数（每组 1,012 人）好像够测 8 pp，但已流失的 1,070 人没法入组，真正能打的在网客户只有 955 人（477 人/组），单期测 5 pp 差 1,092 人/组，连 8 pp 也差 135 人/组。真做实验得跨期滚动拉人，或放宽入组条件。
 
-[`telco_da/experiment.py`](telco_da/experiment.py) 已按 `Contract × tenure_segment`（种子 42）把 955 名在网客户拆成对照 478 人和实验 477 人（5 层都在月付下）。均衡表 [`outputs/ab_balance.csv`](outputs/ab_balance.csv) 里，月费 SMD = 0.0257、在网时长 SMD = 0.0096、网络类型卡方 p = 0.8997；合同类型全是月付，卡方 p 值留空。详见 [`docs/挽留实验设计.md`](docs/挽留实验设计.md)。
+[`telco_da/experiment.py`](telco_da/experiment.py) 已按 `Contract × tenure_segment`（种子 42）把 955 名在网客户拆成对照 478 人和实验 477 人（5 层都在月付下）。均衡表 [`outputs/ab_balance.csv`](outputs/ab_balance.csv) 里，月费 SMD = 0.0257、在网时长 SMD = 0.0096、网络类型卡方 p = 0.8997；合同类型全是月付，卡方 p 值留空。回传评估器同时保留非分层 ITT 结果并在有效分层 ≥ 2 时输出按原始分配层占比加权的 Neyman 分层推断（`stratified_churn_reduction`、`stratified_se`、`stratified_p_value`、`stratified_ci_low`、`stratified_ci_high`、`strata_used`）；内置模拟默认使用高危池基线（对照组 52.8% / 实验组 44.8%，对应 8 pp MDE 目标）。详见 [`docs/挽留实验设计.md`](docs/挽留实验设计.md)。
 
 ### 4. 五种排序对照、情景假设与外呼名单
 
@@ -266,7 +266,7 @@ ORDER BY s.dimension, rate_rank, s.segment;
 
 想多命中人头，选逻辑回归概率（104 人）；想护住更多月费，期望挽回月费少命中 3 人，却多覆盖了 $482.45 的流失月费（33.39% 对 31.61%）。5%–30% 全档见 [`outputs/campaign_capacity.csv`](outputs/campaign_capacity.csv)。
 
-情景网格按分组规则命中数与训练集 ARPU（$64.93）算，共 144 组（4 容量 × 3 成本 × 3 成功率 × 4 留存月数），见 [`outputs/campaign_scenarios.csv`](outputs/campaign_scenarios.csv)。默认 10% 容量（141 人）、单客成本 $50、成功率 30%、多留 12 个月，净收益 $15,857.29（毛收益 $22,907.29、成本 $7,050.00，ROI 224.9%）。留存切到 6 / 18 / 24 月时，净收益是 $4,403.65 / $27,310.94 / $38,764.58。
+情景网格按分组规则命中数与训练集 ARPU（$64.93）算，共 144 组（4 容量 × 3 成本 × 3 成功率 × 4 留存月数），见 [`outputs/campaign_scenarios.csv`](outputs/campaign_scenarios.csv)。默认 10% 容量（141 人）、单客成本 $50、成功率 30%、多留 12 个月，主口径净收益 $15,857.29（毛收益 $22,907.29、成本 $7,050.00，ROI 224.9%）；留存切到 6 / 18 / 24 月时，净收益是 $4,403.65 / $27,310.94 / $38,764.58。表内同步附命中客群实际平均月费（`hit_avg_monthly_charge`）与参考估值对照（默认场景命中均月费 $65.87，参考净收益 $16,190.64、参考 ROI 229.7%），看板第 5 页 KPI 也已明确标注“分组规则”。
 
 5,174 名在网客户的打分排期导出在 [`outputs/outbound_call_list.csv`](outputs/outbound_call_list.csv)（高风险 295 人、中风险 930 人、低风险 3,949 人），按期望月费敞口降序并带建议动作，看板第 5 页“在网外呼排期”Tab 可直接预览和下载。口径见 [`docs/指标口径.md`](docs/指标口径.md)，简报见 [`docs/业务分析报告.md`](docs/业务分析报告.md)。
 
@@ -292,7 +292,7 @@ telco-churn-analysis/
 ├── notebooks/                # 无 matplotlib 依赖、已执行的 6 代码单元分析 Notebook
 ├── outputs/                  # summary.json、16 份 CSV、SQLite 库、16 表 Excel
 ├── docs/                     # 口径、业务报告、实验设计与 7 张看板截图
-├── tests/                    # 27 项测试（加载、SQL 对齐、统计、防泄漏、实验 SRM、看板）
+├── tests/                    # 39 项测试（加载、SQL 全对齐、统计、防泄漏、分层实验、Notebook 语法、看板）
 ├── .env.example              # AI 诊断环境变量示例
 ├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
 ├── requirements.txt          # 依赖清单
@@ -323,7 +323,7 @@ telco-churn-analysis/
 
 - 只有一份静态横截面，缺入网时间、流失日期和历史外呼记录，做不了时间外回测、生存分析或真实因果估计。
 - 8:2 留出集排序测的是静态区分度，不代表线上挽留率；情景净收益强依赖单客成本、成功率和留存月数三个假设。
-- 逻辑回归没做正则化调参或非线性特征，只用来控住其他变量核对方向和显著性。
+- 逻辑回归分两套口径：驱动因子推断用无正则 `statsmodels.Logit`，排序打分与外呼排期用默认 L2 的 `sklearn.LogisticRegression`；均未做正则化调参或非线性特征。
 - 在网高价值高风险池单期只有 955 人（477 人/组），按现基线撑不起 5 pp 或 8 pp 的单期 80% 功效检验；拿到真实回传之前，实验部分只能算方案和模拟试算。
 
 ## 参考与数据来源

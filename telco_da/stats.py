@@ -88,6 +88,21 @@ def logistic_features(df: pd.DataFrame) -> pd.DataFrame:
         "TechSupport": ["Yes"],
         "PaperlessBilling": ["Yes"],
     }
+    allowed = {
+        "Contract": {"Month-to-month", "One year", "Two year"},
+        "InternetService": {"DSL", "Fiber optic", "No"},
+        "PaymentMethod": {"Bank transfer (automatic)", "Credit card (automatic)", "Electronic check", "Mailed check"},
+        "Partner": {"Yes", "No"},
+        "Dependents": {"Yes", "No"},
+        "OnlineSecurity": {"Yes", "No", "No internet service"},
+        "TechSupport": {"Yes", "No", "No internet service"},
+        "PaperlessBilling": {"Yes", "No"},
+    }
+    for column, values in allowed.items():
+        if column not in df:
+            raise ValueError(f"missing categorical column: {column}")
+        if df[column].isna().any() or not df[column].isin(values).all():
+            raise ValueError(f"{column} must contain non-null valid categories")
     features = pd.DataFrame(
         {
             f"{column}_{level}": df[column].eq(level).fillna(False).astype(float)

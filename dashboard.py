@@ -58,6 +58,11 @@ def load_data(name: str) -> pd.DataFrame:
     return pd.read_csv(OUT / f"{name}.csv")
 
 
+def load_optional_data(name: str) -> pd.DataFrame | None:
+    path = OUT / f"{name}.csv"
+    return load_data(name) if path.exists() else None
+
+
 def style_chart(chart: alt.TopLevelMixin, *, legend_orient: str = "top") -> alt.TopLevelMixin:
     return (
         chart.configure(
@@ -149,18 +154,20 @@ def section_title(text: str, subtitle: str | None = None) -> None:
 
 
 @st.cache_data(show_spinner=False)
-def segment_view(segments: pd.DataFrame, tests: pd.DataFrame, dimension: str) -> tuple[pd.DataFrame, float]:
+def segment_view(segments: pd.DataFrame, tests: pd.DataFrame, dimension: str) -> tuple[pd.DataFrame, float, float]:
     selected = segments.loc[segments.dimension.eq(dimension)].copy().sort_values("churn_rate", ascending=False)
     selected["分组"] = selected.segment.map(lambda value: localize_segment(value, dimension))
-    p_value = float(tests.set_index("dimension").loc[dimension, "p_value"])
-    return selected, p_value
+    row = tests.set_index("dimension").loc[dimension]
+    p_value = float(row["p_value"])
+    p_adj_fdr = float(row["p_adj_fdr"]) if "p_adj_fdr" in row and pd.notna(row["p_adj_fdr"]) else p_value
+    return selected, p_value, p_adj_fdr
 
 
 @st.cache_data(show_spinner=False)
 def high_risk_segments(segments: pd.DataFrame) -> pd.DataFrame:
     selected = segments.query("customers >= 30").sort_values(["lift", "churned_mrr"], ascending=False).head(6).copy()
     selected["分群"] = selected.apply(
-        lambda row: f"{localize_segment(row.dimension)} · {localize_segment(row.segment)}", axis=1
+        lambda row: f"{localize_segment(row.dimension)} · {localize_segment(row.segment, row.dimension)}", axis=1
     )
     return selected[["分群", "churn_rate", "lift", "churned_mrr"]].rename(
         columns={"churn_rate": "流失率", "lift": "相对均值", "churned_mrr": "流失月费敞口"}
@@ -184,11 +191,12 @@ def pareto_view_data(pareto: pd.DataFrame, segments: pd.DataFrame, dimension: st
         result["segment_name"] = result.contract.map(localize_segment) + " × " + result.tenure_segment.astype(str)
     else:
         result = segments.loc[segments.dimension.eq(dimension)].sort_values("churned_mrr", ascending=False).copy()
-        result = result.rename(columns={"segment": "segment_name"})
+        result["segment_name"] = result.segment.map(lambda value: localize_segment(value, dimension))
         result["contract"] = dimension
-        result["tenure_segment"] = result.segment_name
+        result["tenure_segment"] = result["segment_name"]
         result["exposure_rank"] = range(1, len(result) + 1)
-        result["cumulative_share"] = result.churned_mrr.cumsum() / result.churned_mrr.sum()
+        total_mrr = float(result.churned_mrr.sum())
+        result["cumulative_share"] = result.churned_mrr.cumsum() / total_mrr if total_mrr > 0 else 0.0
     result = result.sort_values("exposure_rank").head(12).copy()
     prior_cum = result.cumulative_share.shift(fill_value=0.0)
     result["焦点分段"] = np.where(prior_cum < 0.80, "前 80% 敞口", "长尾分段")
@@ -203,6 +211,10 @@ def campaign_heatmap_data(scenarios: pd.DataFrame, capacity: float, months: int)
     return grid
 
 
+def format_p_value(value: float) -> str:
+    return f"{value:.2e}" if 0 < value < 0.0001 else f"{value:.4f}"
+
+
 def format_experiment_evaluation(outcome: dict) -> tuple[list[tuple[str, str]], list[str]]:
     """Format experiment evaluation table rows and SRM/missing-return warnings."""
     total_assigned = outcome["assigned_control"] + outcome["assigned_treatment"]
@@ -211,7 +223,7 @@ def format_experiment_evaluation(outcome: dict) -> tuple[list[tuple[str, str]], 
     missing_treatment = outcome["missing_treatment"]
     missing_total = missing_control + missing_treatment
     srm_p = float(outcome["srm_p_value"])
-    srm_p_text = f"{srm_p:.2e}" if 0 < srm_p < 0.0001 else f"{srm_p:.4f}"
+    srm_p_text = format_p_value(srm_p)
     roi = outcome["roi"]
 
     warnings: list[str] = []
@@ -251,11 +263,27 @@ def format_experiment_evaluation(outcome: dict) -> tuple[list[tuple[str, str]], 
         ),
         ("SRM 卡方 p 值", f"{srm_p_text}（{'告警' if outcome['srm_warning'] else '正常'}）"),
         ("ITT 降幅（对照组 − 实验组）", f"{outcome['churn_reduction'] * 100:+.2f} pp"),
-        ("双比例 Z 检验 p 值", f"{outcome['p_value']:.4f}"),
+        ("双比例 Z 检验 p 值", format_p_value(float(outcome["p_value"]))),
         ("降幅 95% CI", f"[{outcome['ci_low'] * 100:+.2f}, {outcome['ci_high'] * 100:+.2f}] pp"),
+    ]
+    if outcome.get("stratified_churn_reduction") is not None:
+        strata_used = outcome.get("strata_used")
+        strata_label = f"（{int(strata_used)} 层）" if strata_used is not None else ""
+        rows.append((
+            f"分层 ITT 降幅{strata_label}",
+            f"{outcome['stratified_churn_reduction'] * 100:+.2f} pp",
+        ))
+        if outcome.get("stratified_p_value") is not None:
+            rows.append(("分层 Z 检验 p 值", format_p_value(float(outcome["stratified_p_value"]))))
+        if outcome.get("stratified_ci_low") is not None and outcome.get("stratified_ci_high") is not None:
+            rows.append((
+                "分层降幅 95% CI",
+                f"[{outcome['stratified_ci_low'] * 100:+.2f}, {outcome['stratified_ci_high'] * 100:+.2f}] pp",
+            ))
+    rows.extend([
         ("增量净收益", money(outcome["net_value"])),
         ("增量 ROI", f"{roi:.1%}" if roi is not None else "不适用"),
-    ]
+    ])
     return rows, warnings
 
 
@@ -581,7 +609,7 @@ with st.sidebar:
 if page == "总览":
     page_header(
         "客户流失总览",
-        "7,043 名客户横截面快照；仅看组间差异，不推断因果。",
+        f"{summary['customers']:,} 名客户横截面快照；仅看组间差异，不推断因果。",
     )
     mrr = float(summary["mrr"])
     churned_mrr = float(summary["churned_mrr"])
@@ -603,9 +631,11 @@ if page == "总览":
         dimensions["dimension_label"] = dimensions.dimension.map(localize_segment)
         dimensions["range_pp"] = dimensions.churn_rate_range * 100
         if mode == "流失率极差":
-            field, title, domain, fmt = "range_pp", "流失率极差（百分点）", [0, 52], ".1f"
+            max_range = max(10.0, float(dimensions.range_pp.max()) * 1.18)
+            field, title, domain, fmt = "range_pp", "流失率极差（百分点）", [0, max_range], ".1f"
         else:
-            field, title, domain, fmt = "cramers_v", "Cramér's V", [0, 0.50], ".3f"
+            max_v = min(1.0, max(0.1, float(dimensions.cramers_v.max()) * 1.2))
+            field, title, domain, fmt = "cramers_v", "Cramér's V", [0, max_v], ".3f"
         dimensions = dimensions.sort_values(field, ascending=False).reset_index(drop=True)
         dimensions["focus"] = np.where(dimensions.index < 3, "前 3 维度", "其余维度")
         order = dimensions.dimension_label.tolist()
@@ -658,13 +688,20 @@ if page == "总览":
         st.html('<hr class="inline-rule">')
         section_title("月费中位数差异", "Mann–Whitney U")
         monthly = summary["monthly_charges_test"]
+        churned_med = float(monthly["churned_median"])
+        retained_med = float(monthly["retained_median"])
+        median_diff = float(f"{churned_med:.2f}") - float(f"{retained_med:.2f}")
+        diff_note = (
+            f"比留存组高 {money(median_diff)}" if median_diff >= 0
+            else f"比留存组低 {money(abs(median_diff))}"
+        )
         with st.container(key="mini_monthly"):
             c1, c2, c3 = st.columns(3, gap="small")
             with c1:
-                st.metric("流失客户中位数", money(monthly["churned_median"]), border=False)
-                st.caption(format_note("比留存组高 $15.23", "risk"))
+                st.metric("流失客户中位数", money(churned_med), border=False)
+                st.caption(format_note(diff_note, "risk" if median_diff >= 0 else "positive"))
             with c2:
-                st.metric("留存客户中位数", money(monthly["retained_median"]), border=False)
+                st.metric("留存客户中位数", money(retained_med), border=False)
                 st.caption("在网组")
             with c3:
                 st.metric("双侧 p 值", f"{monthly['p_value']:.2e}", border=False)
@@ -741,7 +778,7 @@ elif page == "分群诊断":
 
     sel_col, _ = st.columns([1.2, 2.8])
     selected_dimension = sel_col.selectbox("分析维度", dimensions, index=default_idx, key="segment_dimension")
-    selected, p_value = segment_view(segments, load_data("dimension_tests"), selected_dimension)
+    selected, p_value, p_adj_fdr = segment_view(segments, load_data("dimension_tests"), selected_dimension)
     order = selected["分组"].tolist()
     highest = selected.iloc[0]
     overall_rate = float(summary["churn_rate"])
@@ -750,7 +787,7 @@ elif page == "分群诊断":
         ("当前维度客户数", f"{int(selected.customers.sum()):,}", "全量样本", "neutral"),
         ("最高流失分组", str(highest["分组"]), f"流失率 {highest.churn_rate:.1%}", "risk"),
         ("组间流失率极差", f"{(selected.churn_rate.max() - selected.churn_rate.min()) * 100:.1f} pp", "最高减最低", "neutral"),
-        ("卡方检验 p 值", f"{p_value:.2e}", "Pearson 卡方", "neutral"),
+        ("BH-FDR 校正 p 值", f"{p_adj_fdr:.2e}", f"原始卡方 p = {p_value:.2e}", "neutral"),
     ], key="seg_kpi")
 
     left, right = st.columns(2, gap="medium")
@@ -758,7 +795,7 @@ elif page == "分群诊断":
         section_title("分组流失率", f"全体均值 {overall_rate:.1%}")
         rate_df = selected.copy()
         rate_df["风险分层"] = np.where(rate_df.churn_rate > overall_rate, "高于全体均值", "低于或接近均值")
-        max_rate = max(0.55, float(rate_df.churn_rate.max()) * 1.18)
+        max_rate = min(1.0, max(0.1, float(rate_df.churn_rate.max()) * 1.18))
         base_rate = alt.Chart(rate_df).encode(
             x=alt.X("churn_rate:Q", title="流失率", scale=alt.Scale(domain=[0, max_rate]), axis=alt.Axis(format="%")),
             y=alt.Y("分组:N", sort=order, title=None),
@@ -790,7 +827,7 @@ elif page == "分群诊断":
         mrr_df["mrr_label"] = mrr_df.churned_mrr.map(lambda v: f"${v / 1000:.1f}k")
         top_mrr_group = mrr_df.loc[mrr_df.churned_mrr.idxmax(), "分组"]
         mrr_df["敞口分层"] = np.where(mrr_df["分组"].eq(top_mrr_group), "最高敞口", "其余分组")
-        max_mrr = float(mrr_df.churned_mrr.max()) * 1.24
+        max_mrr = max(1.0, float(mrr_df.churned_mrr.max()) * 1.24)
         base_mrr = alt.Chart(mrr_df).encode(
             x=alt.X(
                 "churned_mrr:Q",
@@ -852,7 +889,7 @@ elif page == "交叉与曲线":
                 "churn_rate:Q",
                 title="流失率",
                 scale=alt.Scale(
-                    domain=[0, 0.15, 0.30, 0.45, 0.56],
+                    domain=[0, 0.15, 0.30, 0.45, max(0.56, float(cross.churn_rate.max()))],
                     range=["#F4F0E9", "#E9D2CA", "#D29B8E", RISK, "#872E22"],
                 ),
                 legend=alt.Legend(format="%"),
@@ -883,9 +920,15 @@ elif page == "交叉与曲线":
                 customers=("customers", "sum"), churned=("churned", "sum"),
             )
             grouped["churn_rate"] = grouped.churned / grouped.customers
+            service_y_max = min(1.0, max(0.1, float(grouped.churn_rate.max()) * 1.2))
             line = alt.Chart(grouped).mark_line(point=alt.OverlayMarkDef(size=55, color=STEEL), strokeWidth=2.5, color=STEEL).encode(
                 x=alt.X("service_count:Q", title="增值服务数", axis=alt.Axis(tickMinStep=1)),
-                y=alt.Y("churn_rate:Q", title="流失率", scale=alt.Scale(domain=[0, 0.55]), axis=alt.Axis(format="%")),
+                y=alt.Y(
+                    "churn_rate:Q",
+                    title="流失率",
+                    scale=alt.Scale(domain=[0, service_y_max]),
+                    axis=alt.Axis(format="%"),
+                ),
                 tooltip=[
                     alt.Tooltip("service_count:Q", title="增值服务数"),
                     alt.Tooltip("customers:Q", title="客户数", format=","),
@@ -903,9 +946,16 @@ elif page == "交叉与曲线":
             localized["churn_rate"] = localized.churned / localized.customers
             localized["网络类型"] = localized.network_type.map(lambda value: localize_segment(value, "network_type"))
             localized["技术支持"] = localized.tech_support.map(lambda value: localize_segment(value, "tech_support"))
+            bar_y_max = min(1.0, max(0.1, float(localized.churn_rate.max()) * 1.2))
             chart = alt.Chart(localized).mark_bar(cornerRadiusEnd=3).encode(
                 x=alt.X("网络类型:N", title="网络类型", axis=alt.Axis(labelAngle=0)),
-                y=alt.Y("churn_rate:Q", title="流失率", stack=None, scale=alt.Scale(domain=[0, 0.6]), axis=alt.Axis(format="%")),
+                y=alt.Y(
+                    "churn_rate:Q",
+                    title="流失率",
+                    stack=None,
+                    scale=alt.Scale(domain=[0, bar_y_max]),
+                    axis=alt.Axis(format="%"),
+                ),
                 color=alt.Color(
                     "技术支持:N",
                     title="技术支持",
@@ -973,9 +1023,12 @@ elif page == "价值风险矩阵":
     with left, st.container(border=True, key="card_matrix_scatter"):
         section_title("价值风险四象限", "气泡大小 = 月费敞口")
         matrix["象限名称"] = matrix.quadrant
+        x_min = max(0.0, min(float(matrix.avg_monthly_charge.min()), median_fee) - 15.0)
+        x_max = max(float(matrix.avg_monthly_charge.max()), median_fee) + 15.0
+        y_max = min(1.0, max(0.2, max(float(matrix.churn_rate.max()), train_rate) * 1.22))
         points = alt.Chart(matrix).mark_circle(opacity=0.88, stroke=SURFACE, strokeWidth=2).encode(
-            x=alt.X("avg_monthly_charge:Q", title="分群平均月费（USD）", scale=alt.Scale(domain=[20, 110])),
-            y=alt.Y("churn_rate:Q", title="分群流失率", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, 0.65])),
+            x=alt.X("avg_monthly_charge:Q", title="分群平均月费（USD）", scale=alt.Scale(domain=[x_min, x_max])),
+            y=alt.Y("churn_rate:Q", title="分群流失率", axis=alt.Axis(format="%"), scale=alt.Scale(domain=[0, y_max])),
             size=alt.Size("churned_mrr:Q", title="月费敞口", scale=alt.Scale(range=[260, 1750])),
             color=alt.Color(
                 "象限名称:N",
@@ -998,10 +1051,10 @@ elif page == "价值风险矩阵":
         x_rule = alt.Chart(pd.DataFrame({"x": [median_fee]})).mark_rule(strokeDash=[4, 4], color="#9CA3AF").encode(x="x:Q")
         y_rule = alt.Chart(pd.DataFrame({"y": [train_rate]})).mark_rule(strokeDash=[4, 4], color="#9CA3AF").encode(y="y:Q")
         x_label = alt.Chart(
-            pd.DataFrame({"x": [median_fee], "y": [0.62], "label": [f"月费中位数 {money(median_fee)}"]})
+            pd.DataFrame({"x": [median_fee], "y": [y_max * 0.95], "label": [f"月费中位数 {money(median_fee)}"]})
         ).mark_text(align="right", dx=-6, color=MUTED, fontSize=10.5).encode(x="x:Q", y="y:Q", text="label:N")
         y_label = alt.Chart(
-            pd.DataFrame({"x": [22], "y": [train_rate], "label": [f"基线 {train_rate:.1%}"]})
+            pd.DataFrame({"x": [x_min + 2.0], "y": [train_rate], "label": [f"基线 {train_rate:.1%}"]})
         ).mark_text(align="left", dx=3, dy=-7, color=MUTED, fontSize=10.5).encode(x="x:Q", y="y:Q", text="label:N")
         st.altair_chart(style_chart(x_rule + y_rule + points + names + x_label + y_label), width="stretch", height=320)
 
@@ -1115,14 +1168,24 @@ elif page == "挽留测算":
     investment = float(rule.selected) * cost
     net_tone = "risk" if net < 0 else "positive"
     metric_row([
-        ("预计命中人数", f"{rule.hits:,.0f}", f"留出集触达 {int(rule.selected):,} 人", "neutral"),
-        ("相比随机多命中", f"{rule.hits - random_hits:+,.1f}", f"Lift {rule.lift:.2f}×", "positive"),
-        ("情景净收益", money(net, 0), f"触达成本 {money(investment, 0)}", net_tone),
-        ("情景 ROI", f"{net / investment:.1%}", "净收益 / 触达成本", net_tone),
+        ("预计命中人数（分组规则）", f"{rule.hits:,.0f}", f"留出集触达 {int(rule.selected):,} 人", "neutral"),
+        ("相比随机多命中（分组规则）", f"{rule.hits - random_hits:+,.1f}", f"Lift {rule.lift:.2f}×", "positive"),
+        ("情景净收益（分组规则）", money(net, 0), f"触达成本 {money(investment, 0)}", net_tone),
+        ("情景 ROI（分组规则）", f"{net / investment:.1%}", "净收益 / 触达成本", net_tone),
     ], key="campaign_kpi")
-    st.caption(
-        f"净收益 = 命中数 × 成功率 × 训练集 ARPU（{md_money(arpu)}）× 留存月数 − 触达人数 × 成本（当前 {md_money(net)}）。"
+    campaign_caption = (
+        "以上 KPI 均基于**分组规则**（留出集情景假设，非最优模型或外呼名单）："
+        f"主口径净收益 = 命中数 × 成功率 × 训练集 ARPU（{md_money(arpu)}）× 留存月数 − 触达人数 × 成本（当前 {md_money(net)}）。"
     )
+    if "hit_avg_monthly_charge" in current and pd.notna(current["hit_avg_monthly_charge"]):
+        hit_fee = float(current["hit_avg_monthly_charge"])
+        ref_net = float(current["reference_net_value"])
+        ref_roi = float(current["reference_roi"])
+        campaign_caption += (
+            f" 对照：该情景命中客群实际平均月费为 {md_money(hit_fee)}，"
+            f"按实际月费估算的参考净收益为 {md_money(ref_net)}（参考 ROI {ref_roi:.1%}）。"
+        )
+    st.caption(campaign_caption)
 
     left, right = st.columns([1.0, 1.12], gap="medium")
     with left, st.container(border=True, key="card_campaign_rank"):
@@ -1132,8 +1195,9 @@ elif page == "挽留测算":
         chart_data = chart_data.sort_values("hit_rate", ascending=False)
         order = chart_data["方法"].tolist()
         colors = {LOGIT: STEEL, EXPECTED_MRR: SLATE, RULE: SLATE_SOFT, EXPERIENCE: STONE, RANDOM: STONE_LIGHT}
+        hit_max = min(1.0, max(0.1, float(chart_data.hit_rate.max()) * 1.18))
         base_rank = alt.Chart(chart_data).encode(
-            x=alt.X("hit_rate:Q", title="命中率", scale=alt.Scale(domain=[0, 0.90]), axis=alt.Axis(format="%")),
+            x=alt.X("hit_rate:Q", title="命中率", scale=alt.Scale(domain=[0, hit_max]), axis=alt.Axis(format="%")),
             y=alt.Y("方法:N", sort=order, title=None),
         )
         bars = base_rank.mark_bar(size=20, cornerRadiusEnd=3).encode(
@@ -1191,31 +1255,36 @@ elif page == "挽留测算":
     with st.container(border=True, key="card_campaign_ops"):
         tab_out, tab_metrics, tab_all = st.tabs(["在网外呼排期", "排序评估指标", "全量情景明细"])
         with tab_out:
-            outbound = load_data("outbound_call_list")
-            st.caption(f"共 {len(outbound):,} 名在网客户，按期望月费敞口降序，预览前 20 名。")
-            outbound_preview = outbound.head(20).copy()
-            outbound_preview["Contract"] = outbound_preview.Contract.map(localize_segment)
-            st.dataframe(
-                outbound_preview.rename(columns={
-                    "priority_rank": "优先级", "customerID": "客户编号", "risk_prob": "估计流失概率",
-                    "risk_tier": "风险等级", "MonthlyCharges": "月费", "expected_mrr_at_risk": "期望月费敞口",
-                    "Contract": "合同类型", "tenure_segment": "在网分段", "recommended_action": "建议动作",
-                }),
-                hide_index=True,
-                width="stretch",
-                column_config={
-                    "优先级": st.column_config.NumberColumn(format="%d", width="small"),
-                    "估计流失概率": st.column_config.ProgressColumn(
-                        format="percent", min_value=0, max_value=1, color=RISK,
-                    ),
-                    "月费": st.column_config.NumberColumn(format="dollar"),
-                    "期望月费敞口": st.column_config.NumberColumn(format="dollar"),
-                },
-            )
-            st.download_button(
-                "下载完整外呼名单 CSV", (OUT / "outbound_call_list.csv").read_bytes(),
-                "outbound_call_list.csv", "text/csv", on_click="ignore", icon=":material/download:",
-            )
+            outbound = load_optional_data("outbound_call_list")
+            if outbound is None:
+                st.info("未找到 `outputs/outbound_call_list.csv`，请先运行 `python run_analysis.py` 生成。")
+            else:
+                st.caption(f"共 {len(outbound):,} 名在网客户，按期望月费敞口降序，预览前 20 名。")
+                outbound_preview = outbound.head(20).copy()
+                outbound_preview["Contract"] = outbound_preview.Contract.map(localize_segment)
+                st.dataframe(
+                    outbound_preview.rename(columns={
+                        "priority_rank": "优先级", "customerID": "客户编号", "risk_prob": "估计流失概率",
+                        "risk_tier": "风险等级", "MonthlyCharges": "月费", "expected_mrr_at_risk": "期望月费敞口",
+                        "Contract": "合同类型", "tenure_segment": "在网分段", "recommended_action": "建议动作",
+                    }),
+                    hide_index=True,
+                    width="stretch",
+                    column_config={
+                        "优先级": st.column_config.NumberColumn(format="%d", width="small"),
+                        "估计流失概率": st.column_config.ProgressColumn(
+                            format="percent", min_value=0, max_value=1, color=RISK,
+                        ),
+                        "月费": st.column_config.NumberColumn(format="dollar"),
+                        "期望月费敞口": st.column_config.NumberColumn(format="dollar"),
+                    },
+                )
+                outbound_path = OUT / "outbound_call_list.csv"
+                if outbound_path.exists():
+                    st.download_button(
+                        "下载完整外呼名单 CSV", outbound_path.read_bytes(),
+                        "outbound_call_list.csv", "text/csv", on_click="ignore", icon=":material/download:",
+                    )
         with tab_metrics:
             st.caption("PR-AUC 为平均精确率；随机行取理论期望；月费覆盖按留出集已流失客户算。")
             columns = {
@@ -1223,41 +1292,59 @@ elif page == "挽留测算":
                 "lift": "Lift", "roc_auc": "ROC-AUC", "pr_auc": "PR-AUC",
                 "covered_churn_mrr": "覆盖流失月费", "covered_churn_mrr_share": "覆盖流失月费占比",
             }
+            if "hit_avg_monthly_charge" in selected.columns:
+                columns["hit_avg_monthly_charge"] = "命中均月费"
             ordered = selected.copy()
             ordered["method"] = pd.Categorical(ordered.method, list(METHODS), ordered=True)
             ordered = ordered.sort_values("method")
+            col_cfg = {
+                "触达人数": st.column_config.NumberColumn(format="localized"),
+                "命中人数": st.column_config.NumberColumn(format="%.1f"),
+                "命中率": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1, color=STEEL),
+                "覆盖流失月费占比": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1, color=SLATE),
+                "覆盖流失月费": st.column_config.NumberColumn(format="dollar"),
+                **{key: st.column_config.NumberColumn(format="%.3f") for key in ("Lift", "ROC-AUC", "PR-AUC")},
+            }
+            if "命中均月费" in columns.values():
+                col_cfg["命中均月费"] = st.column_config.NumberColumn(format="dollar")
             st.dataframe(
                 ordered[list(columns)].rename(columns=columns),
                 hide_index=True,
                 width="stretch",
-                column_config={
-                    "触达人数": st.column_config.NumberColumn(format="localized"),
-                    "命中人数": st.column_config.NumberColumn(format="%.1f"),
-                    "命中率": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1, color=STEEL),
-                    "覆盖流失月费占比": st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1, color=SLATE),
-                    "覆盖流失月费": st.column_config.NumberColumn(format="dollar"),
-                    **{key: st.column_config.NumberColumn(format="%.3f") for key in ("Lift", "ROC-AUC", "PR-AUC")},
-                },
+                column_config=col_cfg,
             )
         with tab_all:
+            scen_columns = {
+                "capacity": "触达容量", "contact_cost": "触达成本", "success_rate": "成功率",
+                "retain_months": "留存月数", "selected": "触达人数", "expected_retained": "预计留存人数",
+                "expected_value": "预计毛收益", "net_value": "净收益",
+            }
+            scen_cfg = {
+                "触达容量": st.column_config.NumberColumn(format="percent"),
+                "触达成本": st.column_config.NumberColumn(format="dollar"),
+                "成功率": st.column_config.NumberColumn(format="percent"),
+                "留存月数": st.column_config.NumberColumn(format="%d 月"),
+                "触达人数": st.column_config.NumberColumn(format="localized"),
+                "预计留存人数": st.column_config.NumberColumn(format="%.1f"),
+                "预计毛收益": st.column_config.NumberColumn(format="dollar"),
+                "净收益": st.column_config.NumberColumn(format="dollar"),
+            }
+            if "hit_avg_monthly_charge" in scenarios.columns:
+                scen_columns.update({
+                    "hit_avg_monthly_charge": "命中均月费",
+                    "reference_net_value": "参考净收益",
+                    "reference_roi": "参考 ROI",
+                })
+                scen_cfg.update({
+                    "命中均月费": st.column_config.NumberColumn(format="dollar"),
+                    "参考净收益": st.column_config.NumberColumn(format="dollar"),
+                    "参考 ROI": st.column_config.NumberColumn(format="percent"),
+                })
             st.dataframe(
-                scenarios.rename(columns={
-                    "capacity": "触达容量", "contact_cost": "触达成本", "success_rate": "成功率",
-                    "retain_months": "留存月数", "selected": "触达人数", "expected_retained": "预计留存人数",
-                    "expected_value": "预计毛收益", "net_value": "净收益",
-                }),
+                scenarios[list(scen_columns)].rename(columns=scen_columns),
                 hide_index=True,
                 width="stretch",
-                column_config={
-                    "触达容量": st.column_config.NumberColumn(format="percent"),
-                    "触达成本": st.column_config.NumberColumn(format="dollar"),
-                    "成功率": st.column_config.NumberColumn(format="percent"),
-                    "留存月数": st.column_config.NumberColumn(format="%d 月"),
-                    "触达人数": st.column_config.NumberColumn(format="localized"),
-                    "预计留存人数": st.column_config.NumberColumn(format="%.1f"),
-                    "预计毛收益": st.column_config.NumberColumn(format="dollar"),
-                    "净收益": st.column_config.NumberColumn(format="dollar"),
-                },
+                column_config=scen_cfg,
             )
 
 elif page == "实验设计":
@@ -1268,6 +1355,10 @@ elif page == "实验设计":
     samples = summary["sample_sizes"]
     high_value_rate = samples["baseline_churn_rate"]
     overall_rate = summary["churn_rate"]
+    eligible_n = samples["eligible_customers"]
+    eligible_cap = samples["eligible_per_group"]
+    overall_active_n = int(summary["customers"] - summary["churned"])
+    overall_active_cap = overall_active_n // 2
     high_label, overall_label = f"高价值高风险实测（{high_value_rate:.1%}）", f"整体（{overall_rate:.1%}）"
 
     with st.container(border=True, key="panel_exp_params"):
@@ -1275,20 +1366,24 @@ elif page == "实验设计":
         mode = st.radio("基线预设", [high_label, overall_label, "自定义"], horizontal=True, key="baseline_mode")
         if mode.startswith("高价值"):
             baseline = high_value_rate
+            pool_n, cap, pool_label = eligible_n, eligible_cap, "高价值高风险在网池"
         elif mode.startswith("整体"):
-            baseline = float(summary["churn_rate"])
+            baseline = float(overall_rate)
+            pool_n, cap, pool_label = overall_active_n, overall_active_cap, "全量在网池"
         else:
             baseline = st.number_input(
                 "自定义基线", min_value=0.01, max_value=0.99, value=high_value_rate,
                 step=0.01, format="%.3f", key="baseline_custom",
             )
+            pool_n, cap, pool_label = eligible_n, eligible_cap, "参考高价值高风险在网池"
         mde_col, alpha_col, power_col = st.columns([1.4, 1, 1], gap="medium")
         mde = mde_col.select_slider("最小可检测效应（百分点）", options=list(range(2, 16)), value=5, key="mde_pp")
         alpha = alpha_col.selectbox("显著性水平 α", [0.05, 0.01], format_func=lambda v: f"{v:.2f}", key="alpha")
         power = power_col.selectbox("检验功效", [0.80, 0.90], format_func=lambda v: f"{v:.2f}", key="power")
         st.caption(
             f"高价值高风险历史 {samples['historical_customers']:,} 人（{samples['historical_per_group']:,}/组），"
-            f"当前在网 {samples['eligible_customers']:,} 人（{samples['eligible_per_group']:,}/组）。"
+            f"在网 {eligible_n:,} 人（{eligible_cap:,}/组）；"
+            f"全量在网 {overall_active_n:,} 人（{overall_active_cap:,}/组）。"
         )
 
     if baseline <= mde / 100:
@@ -1298,20 +1393,18 @@ elif page == "实验设计":
             each = samples[f"mde_{mde}pp_per_group"]
         else:
             each = sample_size_two_proportions(baseline, baseline - mde / 100, alpha, power)
-        quadrant_n = samples["eligible_customers"]
-        cap = samples["eligible_per_group"]
         feasible = each <= cap
         feas_tone = "positive" if feasible else "risk"
         feas_note = f"每组{'余量' if feasible else '缺口'} {abs(cap - each):,} 人"
         metric_row([
             ("每组所需样本量", f"{each:,}", f"α = {alpha:.2f} · power = {power:.2f}", "neutral"),
             ("实验总样本量", f"{each * 2:,}", f"MDE {mde} 个百分点", "neutral"),
-            ("在网每组可用上限", f"{cap:,}", f"在网可入组共 {quadrant_n:,} 人", "neutral"),
+            ("在网每组可用上限", f"{cap:,}", f"{pool_label}共 {pool_n:,} 人", "neutral"),
             ("可行性判断", "可行" if feasible else "不足", feas_note, feas_tone),
         ], key="exp_kpi")
 
         with st.container(border=True, key="card_mde_curve"):
-            section_title("MDE 与样本量曲线", f"在网每组上限 {cap:,} 人")
+            section_title("MDE 与样本量曲线", f"{pool_label}每组上限 {cap:,} 人")
             effects = [effect for effect in range(2, 16) if effect / 100 < baseline]
             curve = pd.DataFrame({
                 "MDE（百分点）": effects,
@@ -1334,61 +1427,74 @@ elif page == "实验设计":
             limit_lbl = alt.Chart(
                 pd.DataFrame({"MDE（百分点）": [max(effects)], "每组所需样本量": [cap]})
             ).mark_text(align="right", dy=-7, color=RISK, fontSize=11, fontWeight=500).encode(
-                x="MDE（百分点）:Q", y="每组所需样本量:Q", text=alt.value(f"在网每组上限 {cap:,}"),
+                x="MDE（百分点）:Q", y="每组所需样本量:Q", text=alt.value(f"{pool_label}每组上限 {cap:,}"),
             )
             st.altair_chart(style_chart(area + line + limit + limit_lbl), width="stretch", height=265)
 
-    assignment = load_data("ab_assignment")
+    assignment = load_optional_data("ab_assignment")
     with st.container(border=True, key="card_exp_ops"):
         tab_balance, tab_eval = st.tabs(["分组方案与均衡检验", "实验回传复盘评估器"])
         with tab_balance:
-            counts = assignment.arm.value_counts()
-            seed = summary["metadata"]["seed"]
-            st.caption(
-                f"按合同 × 在网分段随机分（种子 {seed}）："
-                f"对照 {counts.get(CONTROL, 0):,} 人，实验 {counts.get(TREATMENT, 0):,} 人。"
-                "常量列无法做卡方，p 值留空。"
-            )
-            balance = load_data("ab_balance").rename(columns={
-                "covariate": "协变量", "test": "检验方法", "smd": "标准化均差", "p_value": "p 值",
-            })
-            st.dataframe(
-                balance,
-                hide_index=True,
-                width="stretch",
-                column_config={
-                    "标准化均差": st.column_config.NumberColumn(format="%.4f"),
-                    "p 值": st.column_config.NumberColumn(format="%.4f"),
-                },
-            )
-            st.download_button(
-                "下载随机分组 CSV", (OUT / "ab_assignment.csv").read_bytes(),
-                "ab_assignment.csv", "text/csv", on_click="ignore", icon=":material/download:",
-            )
-        with tab_eval:
-            ret_mode = st.radio("回传来源", ["内置模拟", "上传 CSV"], horizontal=True, key="return_source")
-            st.caption(
-                "内置模拟仅作试算。支持已分组客户子集回传以检测缺失与 SRM（禁止重复或未知客户编号）；"
-                "按 ITT 口径统计，列名：" + " / ".join(RESULT_COLUMNS) + "。"
-            )
-            try:
-                if ret_mode == "内置模拟":
-                    returns = simulate_returns(assignment)
-                    st.download_button(
-                        "下载模拟回传模板 CSV", returns.to_csv(index=False).encode("utf-8-sig"),
-                        "ab_returns_template.csv", "text/csv", on_click="ignore", icon=":material/download:",
-                    )
+            if assignment is None:
+                st.info("未找到 `outputs/ab_assignment.csv`，请先运行 `python run_analysis.py` 生成。")
+            else:
+                counts = assignment.arm.value_counts()
+                seed = summary["metadata"]["seed"]
+                st.caption(
+                    f"按合同 × 在网分段随机分（种子 {seed}）："
+                    f"对照 {counts.get(CONTROL, 0):,} 人，实验 {counts.get(TREATMENT, 0):,} 人。"
+                    "常量列无法做卡方，p 值留空。"
+                )
+                balance = load_optional_data("ab_balance")
+                if balance is None:
+                    st.info("未找到 `outputs/ab_balance.csv`，请先运行 `python run_analysis.py` 生成。")
                 else:
-                    uploaded = st.file_uploader("上传实验回传 CSV", type="csv", max_upload_size=5)
-                    returns = pd.read_csv(uploaded, dtype={"customerID": "string"}) if uploaded is not None else None
-                if returns is not None:
-                    outcome = evaluate_experiment(assignment, returns)
-                    rows, warnings = format_experiment_evaluation(outcome)
-                    if warnings:
-                        st.warning(" ".join(warnings), icon=":material/warning:")
-                    st.dataframe(pd.DataFrame(rows, columns=["指标", "结果"]), hide_index=True, width="stretch")
-            except (ValueError, UnicodeError) as exc:
-                st.error(f"无法计算回传结果。{exc}")
+                    balance = balance.rename(columns={
+                        "covariate": "协变量", "test": "检验方法", "smd": "标准化均差", "p_value": "p 值",
+                    })
+                    st.dataframe(
+                        balance,
+                        hide_index=True,
+                        width="stretch",
+                        column_config={
+                            "标准化均差": st.column_config.NumberColumn(format="%.4f"),
+                            "p 值": st.column_config.NumberColumn(format="%.4f"),
+                        },
+                    )
+                assignment_path = OUT / "ab_assignment.csv"
+                if assignment_path.exists():
+                    st.download_button(
+                        "下载随机分组 CSV", assignment_path.read_bytes(),
+                        "ab_assignment.csv", "text/csv", on_click="ignore", icon=":material/download:",
+                    )
+        with tab_eval:
+            if assignment is None:
+                st.info("未找到 `outputs/ab_assignment.csv`，请先运行 `python run_analysis.py` 生成分组清单后再复盘。")
+            else:
+                ret_mode = st.radio("回传来源", ["内置模拟", "上传 CSV"], horizontal=True, key="return_source")
+                st.caption(
+                    "内置模拟仅作试算（默认高危池 52.8% 对照 / 44.8% 实验）。"
+                    "支持已分组客户子集回传以检测缺失与 SRM（禁止重复或未知客户编号）；"
+                    "按 ITT 口径统计，列名：" + " / ".join(RESULT_COLUMNS) + "。"
+                )
+                try:
+                    if ret_mode == "内置模拟":
+                        returns = simulate_returns(assignment)
+                        st.download_button(
+                            "下载模拟回传模板 CSV", returns.to_csv(index=False).encode("utf-8-sig"),
+                            "ab_returns_template.csv", "text/csv", on_click="ignore", icon=":material/download:",
+                        )
+                    else:
+                        uploaded = st.file_uploader("上传实验回传 CSV", type="csv", max_upload_size=5)
+                        returns = pd.read_csv(uploaded, dtype={"customerID": "string"}) if uploaded is not None else None
+                    if returns is not None:
+                        outcome = evaluate_experiment(assignment, returns)
+                        rows, warnings = format_experiment_evaluation(outcome)
+                        if warnings:
+                            st.warning(" ".join(warnings), icon=":material/warning:")
+                        st.dataframe(pd.DataFrame(rows, columns=["指标", "结果"]), hide_index=True, width="stretch")
+                except (ValueError, UnicodeError) as exc:
+                    st.error(f"无法计算回传结果。{exc}")
 
 elif page == "AI 流失诊断":
     settings = load_settings()
@@ -1459,7 +1565,16 @@ elif page == "AI 流失诊断":
 
     previous_question, answer = st.session_state.get("diagnosis_answer", ("", None))
     if answer is not None and previous_question == question:
-        source_label = f"在线模型生成 · {settings.model}" if answer.status == "在线诊断" else "本地离线摘要"
+        if answer.status == "在线诊断":
+            source_label = f"在线模型生成 · {settings.model}"
+        elif answer.status == "离线摘要":
+            source_label = "本地离线摘要（未配置在线接口）"
+        else:
+            source_label = "本地降级摘要 · 在线结果不可用"
+            st.warning(
+                "在线模型调用失败或返回内容未通过安全校验，已自动降级为本地汇总摘要。",
+                icon=":material/warning:",
+            )
         paragraphs = "".join(f"<p>{escape(part)}</p>" for part in answer.text.split("\n\n"))
         st.html(
             f'<section class="diagnosis-answer">'
