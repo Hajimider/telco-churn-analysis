@@ -7,7 +7,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
 [![SQLite](https://img.shields.io/badge/SQL-SQLite-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-39%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
+[![Pytest](https://img.shields.io/badge/Pytest-40%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
@@ -65,7 +65,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-39 条测试覆盖数据加载校验、卡方/VIF 与输入合法性校验、SQLite 7 份脚本全列对齐（含 `02_segment_churn`、`06_pareto_exposure`、`07_value_risk_matrix`）、Notebook 代码单元语法校验、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与分层 Neyman 方差推断/模拟基线校验/部分回传缺失与 SRM 告警、AI 离线摘要与在线降级显性提示，以及 7 页看板渲染、动态指标口径、基线联动与控件交互。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check --no-cache .`、`python -m compileall -q telco_da run_analysis.py` 和 `pytest -q -p no:cacheprovider`。
+40 条测试覆盖数据加载校验、卡方/VIF 与输入合法性校验、SQLite 7 份脚本全列对齐（含 `02_segment_churn`、`06_pareto_exposure`、`07_value_risk_matrix`）、Notebook 代码单元语法校验、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与分层 Neyman 方差推断/模拟基线校验/部分回传缺失与 SRM 告警、AI 离线摘要与在线降级显性提示，以及 7 页看板渲染、动态指标口径、基线联动与控件交互。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check --no-cache .`、`python -m compileall -q telco_da run_analysis.py` 和 `pytest -q -p no:cacheprovider`。
 
 </details>
 
@@ -292,7 +292,7 @@ telco-churn-analysis/
 ├── notebooks/                # 无 matplotlib 依赖、已执行的 6 代码单元分析 Notebook
 ├── outputs/                  # summary.json、16 份 CSV、SQLite 库、16 表 Excel
 ├── docs/                     # 口径、业务报告、实验设计与 7 张看板截图
-├── tests/                    # 39 项测试（加载、SQL 全对齐、统计、防泄漏、分层实验、Notebook 语法、看板）
+├── tests/                    # 40 项测试（加载、SQL 全对齐、统计、防泄漏、分层实验、Notebook 语法、看板）
 ├── .env.example              # AI 诊断环境变量示例
 ├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
 ├── requirements.txt          # 依赖清单

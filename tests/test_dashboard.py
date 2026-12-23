@@ -250,3 +250,38 @@ def test_experiment_page_renders_stratified_inference_fields():
     assert "分层 ITT 降幅（5 层）" in metrics
     assert "分层 Z 检验 p 值" in metrics
     assert "分层降幅 95% CI" in metrics
+
+
+def test_format_experiment_evaluation_handles_legacy_outcome_dict():
+    def legacy_eval(*args, **kwargs):
+        return {
+            "control_n": 100,
+            "treatment_n": 100,
+            "control_churn_rate": 0.50,
+            "treatment_churn_rate": 0.42,
+            "srm_chi2": 0.0,
+            "srm_p_value": 1.0,
+            "churn_reduction": 0.08,
+            "z_statistic": 1.14,
+            "p_value": 0.256,
+            "ci_low": -0.058,
+            "ci_high": 0.214,
+            "incremental_revenue": 1600.0,
+            "incremental_cost": 3000.0,
+            "net_value": -1400.0,
+            "roi": -0.467,
+        }
+
+    orig = experiment.evaluate_experiment
+    experiment.evaluate_experiment = legacy_eval
+    try:
+        app = AppTest.from_file(str(ROOT / "dashboard.py"), default_timeout=60).run()
+        app.session_state["page_navigation"] = "实验设计"
+        app.run()
+        assert not app.exception
+        eval_df = app.dataframe[-1].value
+        metrics = dict(zip(eval_df["指标"], eval_df["结果"]))
+        assert "100.0%" in metrics["回传完整率"]
+        assert "正常" in metrics["SRM 卡方 p 值"]
+    finally:
+        experiment.evaluate_experiment = orig

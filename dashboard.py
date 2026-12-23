@@ -21,8 +21,8 @@ PAGES = ["总览", "分群诊断", "交叉与曲线", "价值风险矩阵", "挽
 # Editorial consulting palette (warm ivory paper + charcoal ink + steel blue + restrained terracotta)
 PAPER, SURFACE, HEADER_TINT, BORDER = "#F6F4EF", "#FFFFFF", "#F1EDE6", "#E5E0D8"
 INK, LABEL_INK, MUTED = "#1C1917", "#57534E", "#78716C"
-STEEL, SLATE, SLATE_SOFT = "#1F4E79", "#4F7495", "#7D95AA"
-RISK, RISK_SOFT, OCHRE, SAGE = "#B84A39", "#C9897C", "#A67C52", "#3B6E5C"
+STEEL, STEEL_LIGHT, SLATE, SLATE_SOFT = "#1F4E79", "#88A4BD", "#4F7495", "#7D95AA"
+RISK, RISK_SOFT, OCHRE, OCHRE_SOFT, SAGE = "#B84A39", "#C9897C", "#A67C52", "#C9AD88", "#3B6E5C"
 STONE, STONE_LIGHT, COOL_GRAY = "#C7C1B7", "#DAD5CC", "#9CA3AF"
 GRID, AXIS = "#ECE7DF", "#D8D2C8"
 FONT_STACK = '"Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif'
@@ -95,7 +95,7 @@ def style_chart(chart: alt.TopLevelMixin, *, legend_orient: str = "top") -> alt.
             padding=4,
         )
         .configure_title(color=INK, anchor="start", fontSize=13, fontWeight=600)
-        .configure_range(category=[STEEL, RISK, SLATE, OCHRE, COOL_GRAY, STONE])
+        .configure_range(category=[STEEL, RISK, SAGE, OCHRE, SLATE, STEEL_LIGHT])
     )
 
 
@@ -217,14 +217,20 @@ def format_p_value(value: float) -> str:
 
 def format_experiment_evaluation(outcome: dict) -> tuple[list[tuple[str, str]], list[str]]:
     """Format experiment evaluation table rows and SRM/missing-return warnings."""
-    total_assigned = outcome["assigned_control"] + outcome["assigned_treatment"]
-    total_returned = outcome["control_n"] + outcome["treatment_n"]
-    missing_control = outcome["missing_control"]
-    missing_treatment = outcome["missing_treatment"]
+    n_c = int(outcome["control_n"])
+    n_t = int(outcome["treatment_n"])
+    assigned_control = int(outcome.get("assigned_control", n_c))
+    assigned_treatment = int(outcome.get("assigned_treatment", n_t))
+    missing_control = int(outcome.get("missing_control", max(0, assigned_control - n_c)))
+    missing_treatment = int(outcome.get("missing_treatment", max(0, assigned_treatment - n_t)))
+    total_assigned = assigned_control + assigned_treatment
+    total_returned = n_c + n_t
     missing_total = missing_control + missing_treatment
+    return_rate = float(outcome.get("return_rate", total_returned / total_assigned if total_assigned else 0.0))
     srm_p = float(outcome["srm_p_value"])
     srm_p_text = format_p_value(srm_p)
-    roi = outcome["roi"]
+    srm_warning = bool(outcome.get("srm_warning", srm_p < 0.01 or missing_total > 0))
+    roi = outcome.get("roi")
 
     warnings: list[str] = []
     if srm_p < 0.01:
@@ -232,9 +238,9 @@ def format_experiment_evaluation(outcome: dict) -> tuple[list[tuple[str, str]], 
     if missing_total > 0:
         warnings.append(
             f"存在 {missing_total:,} 名已分组客户未回传（对照组缺失 {missing_control:,} 人，"
-            f"实验组缺失 {missing_treatment:,} 人，回传完整率 {outcome['return_rate']:.1%}）。"
+            f"实验组缺失 {missing_treatment:,} 人，回传完整率 {return_rate:.1%}）。"
         )
-    if outcome.get("srm_warning") and not warnings:
+    if srm_warning and not warnings:
         warnings.append("检测到回传异常告警（SRM / 样本完整性检查未通过）。")
     if warnings:
         warnings.append("请先排查分流执行或回传日志缺失，暂缓依据当前结果放量。")
@@ -243,25 +249,25 @@ def format_experiment_evaluation(outcome: dict) -> tuple[list[tuple[str, str]], 
         (
             "回传完整率",
             (
-                f"{outcome['return_rate']:.1%}（已回传 {total_returned:,} / 已分组 {total_assigned:,}，"
+                f"{return_rate:.1%}（已回传 {total_returned:,} / 已分组 {total_assigned:,}，"
                 f"缺失 {missing_total:,}）"
             ),
         ),
         (
             "对照组流失率",
             (
-                f"{outcome['control_churn_rate']:.2%}（回传 {outcome['control_n']:,} / "
-                f"已分组 {outcome['assigned_control']:,}，缺失 {missing_control:,}）"
+                f"{outcome['control_churn_rate']:.2%}（回传 {n_c:,} / "
+                f"已分组 {assigned_control:,}，缺失 {missing_control:,}）"
             ),
         ),
         (
             "实验组流失率",
             (
-                f"{outcome['treatment_churn_rate']:.2%}（回传 {outcome['treatment_n']:,} / "
-                f"已分组 {outcome['assigned_treatment']:,}，缺失 {missing_treatment:,}）"
+                f"{outcome['treatment_churn_rate']:.2%}（回传 {n_t:,} / "
+                f"已分组 {assigned_treatment:,}，缺失 {missing_treatment:,}）"
             ),
         ),
-        ("SRM 卡方 p 值", f"{srm_p_text}（{'告警' if outcome['srm_warning'] else '正常'}）"),
+        ("SRM 卡方 p 值", f"{srm_p_text}（{'告警' if srm_warning else '正常'}）"),
         ("ITT 降幅（对照组 − 实验组）", f"{outcome['churn_reduction'] * 100:+.2f} pp"),
         ("双比例 Z 检验 p 值", format_p_value(float(outcome["p_value"]))),
         ("降幅 95% CI", f"[{outcome['ci_low'] * 100:+.2f}, {outcome['ci_high'] * 100:+.2f}] pp"),
@@ -646,7 +652,7 @@ if page == "总览":
         bars = base.mark_bar(size=18, cornerRadiusEnd=3).encode(
             color=alt.Color(
                 "focus:N",
-                scale=alt.Scale(domain=["前 3 维度", "其余维度"], range=[STEEL, STONE_LIGHT]),
+                scale=alt.Scale(domain=["前 3 维度", "其余维度"], range=[STEEL, STEEL_LIGHT]),
                 legend=None,
             ),
             tooltip=[
@@ -735,7 +741,7 @@ if page == "总览":
                 title=None,
                 scale=alt.Scale(
                     domain=["风险上升（p < 0.05）", "风险下降（p < 0.05）", "不显著（p ≥ 0.05）"],
-                    range=[RISK, STEEL, COOL_GRAY],
+                    range=[RISK, STEEL, OCHRE],
                 ),
             ),
             tooltip=tooltip,
@@ -803,7 +809,7 @@ elif page == "分群诊断":
         bars = base_rate.mark_bar(size=20, cornerRadiusEnd=3).encode(
             color=alt.Color(
                 "风险分层:N",
-                scale=alt.Scale(domain=["高于全体均值", "低于或接近均值"], range=[RISK, "#B0BAC4"]),
+                scale=alt.Scale(domain=["高于全体均值", "低于或接近均值"], range=[RISK, SLATE]),
                 legend=None,
             ),
             tooltip=[
@@ -840,7 +846,7 @@ elif page == "分群诊断":
         mrr_bars = base_mrr.mark_bar(size=20, cornerRadiusEnd=3).encode(
             color=alt.Color(
                 "敞口分层:N",
-                scale=alt.Scale(domain=["最高敞口", "其余分组"], range=[STEEL, STONE_LIGHT]),
+                scale=alt.Scale(domain=["最高敞口", "其余分组"], range=[STEEL, STEEL_LIGHT]),
                 legend=None,
             ),
             tooltip=[
@@ -959,7 +965,7 @@ elif page == "交叉与曲线":
                 color=alt.Color(
                     "技术支持:N",
                     title="技术支持",
-                    scale=alt.Scale(domain=["未开通", "已开通", "无网络服务"], range=[RISK, STEEL, STONE]),
+                    scale=alt.Scale(domain=["未开通", "已开通", "无网络服务"], range=[RISK, STEEL, OCHRE]),
                 ),
                 xOffset="技术支持:N",
                 tooltip=[
@@ -990,7 +996,7 @@ elif page == "交叉与曲线":
             color=alt.Color(
                 "合同:N",
                 title=None,
-                scale=alt.Scale(domain=["月付", "一年", "两年"], range=[RISK, STEEL, COOL_GRAY]),
+                scale=alt.Scale(domain=["月付", "一年", "两年"], range=[RISK, STEEL, SAGE]),
             ),
             tooltip=[
                 alt.Tooltip("合同:N", title="合同类型"),
@@ -1009,7 +1015,7 @@ elif page == "价值风险矩阵":
         f"按训练集月费中位数（{money(median_fee)}）与流失率（{train_rate:.1%}）切分四象限。",
     )
     matrix = load_data("07_value_risk_matrix").copy()
-    color_map = {"高价值高风险": RISK, "低价值高风险": OCHRE, "高价值低风险": STEEL, "低价值低风险": "#A8B0B8"}
+    color_map = {"高价值高风险": RISK, "低价值高风险": OCHRE, "高价值低风险": STEEL, "低价值低风险": SAGE}
     rows = matrix.set_index("quadrant")
     quadrant_metrics = []
     for name in color_map:
@@ -1083,7 +1089,7 @@ elif page == "价值风险矩阵":
             y=alt.Y("churned_mrr:Q", title="月费敞口（USD）", axis=alt.Axis(format="$~s")),
             color=alt.Color(
                 "焦点分段:N",
-                scale=alt.Scale(domain=["前 80% 敞口", "长尾分段"], range=[STEEL, STONE_LIGHT]),
+                scale=alt.Scale(domain=["前 80% 敞口", "长尾分段"], range=[STEEL, STEEL_LIGHT]),
                 legend=None,
             ),
             tooltip=[
@@ -1194,7 +1200,7 @@ elif page == "挽留测算":
         chart_data["方法"] = chart_data.method.astype(str)
         chart_data = chart_data.sort_values("hit_rate", ascending=False)
         order = chart_data["方法"].tolist()
-        colors = {LOGIT: STEEL, EXPECTED_MRR: SLATE, RULE: SLATE_SOFT, EXPERIENCE: STONE, RANDOM: STONE_LIGHT}
+        colors = {LOGIT: STEEL, EXPECTED_MRR: "#35668C", RULE: SLATE, EXPERIENCE: OCHRE, RANDOM: OCHRE_SOFT}
         hit_max = min(1.0, max(0.1, float(chart_data.hit_rate.max()) * 1.18))
         base_rank = alt.Chart(chart_data).encode(
             x=alt.X("hit_rate:Q", title="命中率", scale=alt.Scale(domain=[0, hit_max]), axis=alt.Axis(format="%")),
