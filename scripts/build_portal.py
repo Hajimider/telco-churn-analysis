@@ -323,32 +323,37 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="google" content="notranslate">
-<title>电信客户流失分析 · 静态交互决策门户</title>
+<title>电信客户流失战略简报 · Telco Retention Briefing</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231E3A5F'/%3E%3Crect x='0' y='0' width='32' height='4' fill='%239F1239'/%3E%3Crect x='6' y='18' width='4.5' height='8' fill='%23FDFBF7'/%3E%3Crect x='13.75' y='12' width='4.5' height='14' fill='%23FDFBF7'/%3E%3Crect x='21.5' y='8' width='4.5' height='18' fill='%23D69AA9'/%3E%3C/svg%3E">
 <style>
 :root {
-  --sidebar-bg: #0F172A;
-  --sidebar-hover: #1E293B;
-  --sidebar-active: #1D4ED8;
-  --sidebar-border: #1E293B;
-  --canvas: #F4F6FA;
+  --canvas: #FDFBF7;
   --surface: #FFFFFF;
-  --surface-subtle: #F8FAFC;
-  --border: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --ink: #0F172A;
-  --ink-secondary: #475569;
-  --ink-muted: #64748B;
-  --blue: #2563EB;
-  --blue-soft: #EFF6FF;
-  --red: #DC2626;
-  --red-soft: #FEF2F2;
-  --green: #059669;
-  --green-soft: #ECFDF5;
-  --amber: #D97706;
-  --amber-soft: #FFFBEB;
-  --radius: 10px;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --font: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --surface-linen: #F7F4EE;
+  --surface-tint: #F2EFE8;
+  --border: #E6E1D6;
+  --border-rule: #E5E0D5;
+  --border-strong: #D6D1C4;
+  --ink: #1C1917;
+  --ink-secondary: #57534E;
+  --ink-muted: #8C857B;
+  --navy: #1E3A5F;
+  --navy-soft: #7D93AE;
+  --navy-pale: #E9EEF4;
+  --burgundy: #9F1239;
+  --burgundy-soft: #D69AA9;
+  --burgundy-pale: #FBF1F4;
+  --pine: #1B6B56;
+  --pine-soft: #89BBAE;
+  --pine-pale: #EDF5F2;
+  --gold: #B45309;
+  --gold-soft: #DDB68C;
+  --gold-pale: #FBF4EA;
+  --sand: #D6D1C4;
+  --radius: 3px;
+  --shadow: 0 1px 3px rgba(28, 25, 23, 0.045);
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", Georgia, "Songti SC", "STSong", serif;
+  --font-sans: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
@@ -356,211 +361,154 @@ html, body {
   padding: 0;
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-.app-shell {
-  display: flex;
-  min-height: 100vh;
-}
-/* Fixed Indigo Sidebar */
-.sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 248px;
-  background: var(--sidebar-bg);
-  color: #E2E8F0;
-  display: flex;
-  flex-direction: column;
-  padding: 22px 16px 18px;
-  border-right: 1px solid var(--sidebar-border);
-  z-index: 30;
-}
-.brand {
-  padding: 0 8px 18px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-}
-.brand-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #60A5FA;
-  margin-bottom: 5px;
-}
-.brand-title {
-  font-size: 17px;
-  font-weight: 700;
-  color: #F8FAFC;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-}
-.brand-sub {
-  font-size: 12px;
-  color: #94A3B8;
-  margin-top: 4px;
-}
-.nav-section-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #64748B;
-  padding: 16px 10px 8px;
-  text-transform: uppercase;
-}
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.nav-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #CBD5E1;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.nav-btn:hover {
-  background: var(--sidebar-hover);
-  color: #F8FAFC;
-}
-.nav-btn.active {
-  background: rgba(37, 99, 235, 0.22);
-  color: #FFFFFF;
-  font-weight: 600;
-  box-shadow: inset 3px 0 0 #3B82F6;
-}
-.nav-idx {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  background: rgba(148, 163, 184, 0.14);
-  color: #94A3B8;
-  flex-shrink: 0;
-}
-.nav-btn.active .nav-idx {
-  background: #2563EB;
-  color: #FFFFFF;
-}
-.sidebar-meta {
-  margin-top: auto;
-  padding: 14px 12px;
-  background: rgba(30, 41, 59, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.75;
-  color: #94A3B8;
-}
-.meta-title {
-  font-size: 11px;
-  font-weight: 600;
-  color: #CBD5E1;
-  margin-bottom: 6px;
-  letter-spacing: 0.04em;
-}
-.meta-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-.meta-val {
-  color: #F1F5F9;
-  font-weight: 600;
-}
-/* Main Content */
-.main {
-  margin-left: 248px;
-  flex: 1;
-  min-width: 0;
-  padding: 24px 28px 40px;
-}
-.main-inner {
-  max-width: 1380px;
-  margin: 0 auto;
-}
-.mobile-bar {
-  display: none;
-  background: var(--sidebar-bg);
-  color: #F8FAFC;
-  padding: 12px 16px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+
+/* ==================== Top Eyebrow & Sticky Editorial Masthead ==================== */
+.masthead-wrap {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: 50;
+  background: rgba(253, 251, 247, 0.97);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-rule);
 }
-.mobile-nav {
+.eyebrow-bar {
+  height: 3px;
+  width: 100%;
+  background: var(--burgundy);
+}
+.masthead {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 32px;
+  min-height: 68px;
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 24px;
 }
-.mobile-nav button {
-  border: 1px solid rgba(148, 163, 184, 0.25);
+.brand-block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 0;
+  flex-shrink: 0;
+}
+.brand-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  line-height: 1.2;
+}
+.brand-title {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: 0.02em;
+  margin-top: 2px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.top-nav {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.top-nav::-webkit-scrollbar { display: none; }
+.nav-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 0;
   background: transparent;
-  color: #CBD5E1;
-  border-radius: 6px;
-  padding: 6px 10px;
-  font-size: 12px;
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 0.16s ease;
 }
-.mobile-nav button.active {
-  background: #2563EB;
-  border-color: #2563EB;
-  color: #FFFFFF;
-  font-weight: 600;
+.nav-tab:hover {
+  color: var(--navy);
 }
-.page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 14px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--border);
+.nav-tab::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2.5px;
+  background: var(--burgundy);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.2s ease;
 }
-.page-title {
-  margin: 0;
-  font-size: 22px;
+.nav-tab.active {
+  color: var(--navy);
   font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
 }
-.page-sub {
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--ink-secondary);
+.nav-tab.active::after {
+  transform: scaleX(1);
 }
-.scope-pill {
-  font-size: 12px;
-  color: var(--ink-secondary);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 5px 12px;
+.nav-num {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+}
+.nav-tab.active .nav-num {
+  color: var(--burgundy);
+}
+.masthead-meta {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.snapshot-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  background: var(--surface-linen);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--navy);
+  letter-spacing: 0.02em;
   white-space: nowrap;
+}
+.snapshot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pine);
+  flex-shrink: 0;
+}
+
+/* ==================== Briefing Canvas ==================== */
+.briefing-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 30px 32px 52px;
 }
 .view-panel {
   display: none;
@@ -568,93 +516,172 @@ html, body {
 .view-panel.active {
   display: block;
 }
-/* Cards & Grids */
-.kpi-grid-6 {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.kpi-grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.kpi-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+.cdn-banner {
+  display: none;
+  margin-bottom: 18px;
+  padding: 11px 16px;
+  background: var(--gold-pale);
+  border: 1px solid #E5CFAF;
+  border-left: 3px solid var(--gold);
   border-radius: var(--radius);
-  padding: 14px 15px 12px;
-  box-shadow: var(--shadow);
-  position: relative;
-  overflow: hidden;
+  color: #78350F;
+  font-size: 12.5px;
 }
-.kpi-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--border);
+
+/* ==================== Chapter Header ==================== */
+.chapter-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  margin-bottom: 24px;
+  border-bottom: 1.5px solid var(--navy);
 }
-.kpi-card.tone-blue::before { background: var(--blue); }
-.kpi-card.tone-red::before { background: var(--red); }
-.kpi-card.tone-green::before { background: var(--green); }
-.kpi-card.tone-amber::before { background: var(--amber); }
-.kpi-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-muted);
+.chapter-title-wrap {
+  min-width: 0;
+  max-width: 920px;
+}
+.chapter-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--burgundy);
   margin-bottom: 6px;
 }
-.kpi-value {
-  font-size: 22px;
+.page-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 28px;
   font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
+  color: var(--navy);
+  letter-spacing: -0.005em;
   line-height: 1.2;
 }
-.kpi-note {
-  margin-top: 6px;
+.page-sub {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+.scope-note {
   font-size: 11.5px;
   color: var(--ink-secondary);
-  line-height: 1.4;
+  background: var(--surface-linen);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  padding: 5px 12px;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
 }
-.kpi-note strong.red { color: var(--red); }
-.kpi-note strong.green { color: var(--green); }
-.kpi-note strong.blue { color: var(--blue); }
-.kpi-note strong.amber { color: var(--amber); }
+
+/* ==================== Editorial Stat Strips (No Heavy Boxes) ==================== */
+.editorial-strip-6 {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: var(--surface);
+  border-top: 2px solid var(--navy);
+  border-bottom: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.editorial-strip-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--surface-linen);
+  border-top: 1.5px solid var(--navy);
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 20px;
+}
+.editorial-strip-4.standalone {
+  background: var(--surface);
+  border-top: 2px solid var(--navy);
+  border-bottom: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+.est-cell {
+  padding: 18px 18px 16px;
+  border-left: 1px solid var(--border-rule);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.est-cell:first-child {
+  border-left: 0;
+}
+.est-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-muted);
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+.est-value {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  word-break: break-word;
+}
+.est-value.tone-burgundy { color: var(--burgundy); }
+.est-value.tone-pine { color: var(--pine); }
+.est-value.tone-gold { color: var(--gold); }
+.est-note {
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+.est-note strong.burgundy { color: var(--burgundy); font-weight: 700; }
+.est-note strong.pine { color: var(--pine); font-weight: 700; }
+.est-note strong.navy { color: var(--navy); font-weight: 700; }
+.est-note strong.gold { color: var(--gold); font-weight: 700; }
+
+/* ==================== Section Grid & Briefing Cards ==================== */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 20px;
+  margin-bottom: 20px;
 }
 .grid-asym {
   display: grid;
-  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
-  gap: 16px;
-  margin-bottom: 16px;
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 20px;
 }
-.grid-asym-rev {
+.grid-pareto {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr);
-  gap: 16px;
-  margin-bottom: 16px;
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.grid-roi {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.48fr);
+  gap: 20px;
+  align-items: start;
 }
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 16px 18px;
+  padding: 20px 22px;
   box-shadow: var(--shadow);
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+  min-width: 0;
 }
 .grid-2 > .card,
 .grid-asym > .card,
-.grid-asym-rev > .card {
+.grid-pareto > .card {
   margin-bottom: 0;
   display: flex;
   flex-direction: column;
@@ -662,43 +689,56 @@ html, body {
 .card-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid #F1F5F9;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-rule);
 }
 .card-title-group {
   min-width: 0;
 }
 .card-title {
   margin: 0;
-  font-size: 14.5px;
+  font-family: var(--font-serif);
+  font-size: 16.5px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--navy);
+  letter-spacing: 0.01em;
+  line-height: 1.3;
 }
 .card-sub {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   font-size: 12px;
   color: var(--ink-muted);
+  line-height: 1.45;
 }
 .card-foot {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid #F1F5F9;
-  font-size: 12px;
-  color: var(--ink-muted);
-  line-height: 1.5;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #EFECE4;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
 }
-/* Controls */
+.subpanel-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: 0.02em;
+  margin: 0 0 10px;
+}
+
+/* ==================== Controls (Editorial Minimal Style) ==================== */
 .seg-control {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  background: #F1F5F9;
-  padding: 3px;
-  border-radius: 7px;
+  gap: 2px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border-rule);
+  padding: 2px;
+  border-radius: 2px;
 }
 .seg-btn {
   border: 0;
@@ -707,55 +747,58 @@ html, body {
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 10px;
-  border-radius: 5px;
+  padding: 5px 11px;
+  border-radius: 1px;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.14s ease, color 0.14s ease;
+  white-space: nowrap;
 }
-.seg-btn:hover { color: var(--ink); }
+.seg-btn:hover {
+  color: var(--navy);
+}
 .seg-btn.active {
   background: var(--surface);
-  color: var(--blue);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  color: var(--navy);
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.09);
 }
 .pill-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .pill-btn {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--ink-secondary);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 6px 14px;
+  border-radius: 2px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.14s ease;
 }
 .pill-btn:hover {
-  border-color: #93C5FD;
-  color: var(--blue);
+  border-color: var(--navy);
+  color: var(--navy);
 }
 .pill-btn.active {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: #FFFFFF;
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #FDFBF7;
   font-weight: 600;
 }
 .filter-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 18px;
-  padding: 12px 14px;
-  background: var(--surface-subtle);
+  gap: 14px 22px;
+  padding: 12px 16px;
+  background: var(--surface-linen);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  margin-bottom: 14px;
+  border-radius: 2px;
+  margin-bottom: 16px;
 }
 .filter-item {
   display: flex;
@@ -766,6 +809,7 @@ html, body {
 }
 .filter-item label {
   font-weight: 600;
+  color: var(--ink);
   white-space: nowrap;
 }
 .filter-select {
@@ -775,18 +819,27 @@ html, body {
   font-family: inherit;
   font-size: 12.5px;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: 2px;
   cursor: pointer;
+  transition: border-color 0.14s ease;
 }
-/* Charts */
+.filter-select:hover,
+.filter-select:focus {
+  border-color: var(--navy);
+  outline: none;
+}
+
+/* ==================== Charts ==================== */
 .chart-box {
   width: 100%;
-  height: 320px;
-  min-height: 260px;
+  height: 330px;
+  min-height: 280px;
 }
-.chart-box.tall { height: 420px; }
-.chart-box.mid { height: 340px; }
-.chart-box.compact { height: 295px; }
+.chart-box.tall { height: 430px; }
+.chart-box.quadrant { height: 376px; }
+.chart-box.strategy { height: 368px; }
+.chart-box.mid { height: 350px; }
+.chart-box.compact { height: 315px; }
 .chart-fallback {
   display: flex;
   align-items: center;
@@ -794,526 +847,618 @@ html, body {
   height: 100%;
   padding: 20px;
   border: 1px dashed var(--border-strong);
-  border-radius: 8px;
-  background: var(--surface-subtle);
-  color: var(--ink-muted);
+  border-radius: 2px;
+  background: var(--surface-linen);
+  color: var(--ink-secondary);
   font-size: 13px;
   text-align: center;
 }
-/* Tables */
+
+/* ==================== Editorial Consulting Tables ==================== */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
 }
 .table-scroll {
-  max-height: 380px;
+  max-height: 390px;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  overflow-x: auto;
+  border-top: 1.5px solid var(--navy);
+  border-bottom: 1px solid var(--border-strong);
 }
 table.data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
 }
+table.data-table.compact-table {
+  font-size: 12px;
+}
 table.data-table thead th {
   position: sticky;
   top: 0;
-  background: #F8FAFC;
-  color: var(--ink-secondary);
-  font-weight: 600;
+  background: var(--surface-linen);
+  color: var(--navy);
+  font-weight: 700;
   text-align: left;
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+  border-top: 1.5px solid var(--navy);
+  border-bottom: 1px solid var(--navy);
   white-space: nowrap;
   z-index: 1;
+  letter-spacing: 0.015em;
+}
+.table-scroll table.data-table thead th {
+  border-top: 0;
+}
+table.data-table.compact-table thead th,
+table.data-table.compact-table tbody td {
+  padding: 8px 9px;
 }
 table.data-table th.num,
 table.data-table td.num {
   text-align: right;
 }
 table.data-table tbody td {
-  padding: 8px 10px;
-  border-bottom: 1px solid #F1F5F9;
+  padding: 9px 12px;
+  border-bottom: 1px solid #EFECE4;
   color: var(--ink);
   white-space: nowrap;
 }
+table.data-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--border-strong);
+}
 table.data-table tbody tr:hover {
-  background: #F8FAFC;
+  background: #FAF8F3;
 }
 table.data-table tbody tr.row-highlight {
-  background: #EFF6FF;
+  background: var(--navy-pale);
   font-weight: 600;
+}
+table.data-table tbody tr.row-highlight td {
+  border-bottom-color: #C7D4E3;
 }
 .bar-cell {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  min-width: 104px;
+  min-width: 106px;
 }
 .mini-bar {
-  width: 54px;
-  height: 6px;
-  background: #E2E8F0;
-  border-radius: 999px;
+  width: 52px;
+  height: 5px;
+  background: #EAE5DA;
+  border-radius: 1px;
   overflow: hidden;
   flex-shrink: 0;
 }
 .mini-bar-fill {
   height: 100%;
-  border-radius: 999px;
 }
 .badge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 11px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.45;
+  border: 1px solid transparent;
+  white-space: nowrap;
 }
-.badge-green { background: var(--green-soft); color: var(--green); }
-.badge-red { background: var(--red-soft); color: var(--red); }
-.badge-amber { background: var(--amber-soft); color: var(--amber); }
-.badge-blue { background: var(--blue-soft); color: var(--blue); }
-.badge-slate { background: #F1F5F9; color: var(--ink-secondary); }
-.stat-strip {
+.badge-pine { background: var(--pine-pale); color: var(--pine); border-color: #C2DFD6; }
+.badge-burgundy { background: var(--burgundy-pale); color: var(--burgundy); border-color: #EBC3CE; }
+.badge-gold { background: var(--gold-pale); color: var(--gold); border-color: #EBD4B4; }
+.badge-navy { background: var(--navy-pale); color: var(--navy); border-color: #C9D6E5; }
+.badge-stone { background: var(--surface-linen); color: var(--ink-secondary); border-color: var(--border-strong); }
+
+.mw-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin-bottom: 12px;
+  background: var(--surface-linen);
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 16px;
+}
+.mw-cell {
+  padding: 12px 14px;
+  border-left: 1px solid var(--border-rule);
+}
+.mw-cell:first-child {
+  border-left: 0;
 }
 .stat-mini-label {
-  font-size: 11.5px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .stat-mini-val {
-  font-size: 16px;
+  font-family: var(--font-serif);
+  font-size: 18px;
   font-weight: 700;
-  color: var(--ink);
-  margin-top: 2px;
+  color: var(--navy);
+  margin-top: 3px;
 }
+.stat-mini-val.burgundy { color: var(--burgundy); }
 .stat-mini-sub {
   font-size: 11px;
   color: var(--ink-secondary);
   margin-top: 2px;
 }
-.cdn-banner {
-  display: none;
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--amber-soft);
-  border: 1px solid #FDE68A;
-  color: #92400E;
-  font-size: 12.5px;
+.num-pos { color: var(--pine); font-weight: 600; }
+.num-neg { color: var(--burgundy); font-weight: 600; }
+
+/* ==================== Briefing Footer Colophon ==================== */
+.briefing-footer {
+  margin-top: 36px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
 }
-.num-pos { color: var(--green); font-weight: 600; }
-.num-neg { color: var(--red); font-weight: 600; }
-@media (max-width: 1280px) {
-  .kpi-grid-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ==================== Responsive Breakpoints ==================== */
+@media (max-width: 1260px) {
+  .editorial-strip-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .editorial-strip-6 .est-cell:nth-child(4) {
+    border-left: 0;
+  }
+  .editorial-strip-6 .est-cell:nth-child(n+4) {
+    border-top: 1px solid var(--border-rule);
+  }
+  .masthead {
+    padding: 0 20px;
+    gap: 14px;
+  }
+  .briefing-container {
+    padding: 24px 20px 44px;
+  }
 }
-@media (max-width: 1024px) {
-  .sidebar { display: none; }
-  .mobile-bar { display: flex; }
-  .main { margin-left: 0; padding: 16px 14px 32px; }
-  .grid-2, .grid-asym, .grid-asym-rev { grid-template-columns: 1fr; }
-  .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1080px) {
+  .grid-2,
+  .grid-asym,
+  .grid-pareto,
+  .grid-roi {
+    grid-template-columns: 1fr;
+  }
+  .masthead {
+    flex-wrap: wrap;
+    padding: 8px 18px 0;
+    gap: 6px 16px;
+  }
+  .masthead-meta {
+    margin-left: auto;
+  }
+  .top-nav {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+    border-top: 1px solid var(--border-rule);
+    min-height: 44px;
+  }
+  .nav-tab {
+    padding: 0 12px;
+  }
+  .nav-tab::after {
+    left: 12px;
+    right: 12px;
+  }
 }
-@media (max-width: 640px) {
-  .kpi-grid-6, .kpi-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat-strip { grid-template-columns: 1fr; }
+@media (max-width: 720px) {
+  .editorial-strip-6,
+  .editorial-strip-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .editorial-strip-6 .est-cell:nth-child(odd),
+  .editorial-strip-4 .est-cell:nth-child(odd) {
+    border-left: 0;
+  }
+  .editorial-strip-6 .est-cell:nth-child(n+3),
+  .editorial-strip-4 .est-cell:nth-child(n+3) {
+    border-top: 1px solid var(--border-rule);
+  }
+  .mw-strip {
+    grid-template-columns: 1fr;
+  }
+  .mw-cell {
+    border-left: 0;
+    border-top: 1px solid var(--border-rule);
+  }
+  .mw-cell:first-child {
+    border-top: 0;
+  }
+  .page-title {
+    font-size: 23px;
+  }
 }
 </style>
 </head>
 <body>
-<div class="mobile-bar">
-  <strong style="font-size:14px;white-space:nowrap;">电信客户流失分析</strong>
-  <div class="mobile-nav" id="mobile-nav"></div>
-</div>
-<div class="app-shell">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-kicker">Telco Churn Analytics</div>
-      <div class="brand-title">电信客户流失分析</div>
-      <div class="brand-sub">留存诊断 · 敞口分层 · 挽留规划</div>
-    </div>
-    <div class="nav-section-label">分析视图</div>
-    <nav class="nav-list" id="sidebar-nav"></nav>
-    <div class="sidebar-meta" id="sidebar-meta"></div>
-  </aside>
 
-  <main class="main">
-    <div class="main-inner">
-      <div class="cdn-banner" id="cdn-banner">
-        Apache ECharts 图表脚本未能从 CDN 加载（当前环境可能离线）；KPI 指标卡片与明细数据表仍可完整浏览。
+<header class="masthead-wrap">
+  <div class="eyebrow-bar"></div>
+  <div class="masthead">
+    <div class="brand-block">
+      <span class="brand-kicker">Telco Retention Briefing</span>
+      <span class="brand-title">电信客户流失战略简报</span>
+    </div>
+    <nav class="top-nav" id="top-nav" aria-label="简报章节导航"></nav>
+    <div class="masthead-meta" id="masthead-meta"></div>
+  </div>
+</header>
+
+<main class="briefing-container">
+  <div class="cdn-banner" id="cdn-banner">
+    Apache ECharts 图表脚本未能从 CDN 加载（当前环境可能离线）；核心指标带与全部明细数据表仍可完整浏览。
+  </div>
+
+  <!-- ==================== CHAPTER 01: 经营总览 ==================== -->
+  <section class="view-panel active" id="view-overview">
+    <header class="chapter-header">
+      <div class="chapter-title-wrap">
+        <div class="chapter-kicker">Chapter 01 &middot; Executive Summary</div>
+        <h1 class="page-title">经营总览</h1>
+        <p class="page-sub" id="overview-subtitle"></p>
+      </div>
+      <span class="scope-note">横截面快照 &middot; 仅反映统计关联，不作因果推断</span>
+    </header>
+
+    <div class="editorial-strip-6" id="overview-kpis"></div>
+
+    <div class="grid-asym">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">九维流失差异排行</h2>
+            <p class="card-sub">9 个业务维度卡方检验（BH-FDR 多重校正）</p>
+          </div>
+          <div class="seg-control" id="dim-metric-toggle">
+            <button type="button" class="seg-btn active" data-val="range">流失率极差 (pp)</button>
+            <button type="button" class="seg-btn" data-val="cramers_v">Cramér's V</button>
+          </div>
+        </div>
+        <div class="chart-box mid" id="chart-dim-rank"></div>
+        <div class="card-foot" id="dim-rank-foot"></div>
       </div>
 
-      <!-- View 1: 经营总览 -->
-      <section class="view-panel active" id="view-overview">
-        <div class="page-header">
-          <div>
-            <h1 class="page-title">经营总览</h1>
-            <p class="page-sub" id="overview-subtitle"></p>
-          </div>
-          <span class="scope-pill">横截面快照 · 仅反映组间关联，不作因果推断</span>
-        </div>
-        <div class="kpi-grid-6" id="overview-kpis"></div>
-
-        <div class="grid-asym">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">九维流失差异排行</h2>
-                <p class="card-sub">9 个业务维度卡方检验（BH-FDR 多重校正）</p>
-              </div>
-              <div class="seg-control" id="dim-metric-toggle">
-                <button type="button" class="seg-btn active" data-val="range">流失率极差 (pp)</button>
-                <button type="button" class="seg-btn" data-val="cramers_v">Cramér's V</button>
-              </div>
-            </div>
-            <div class="chart-box mid" id="chart-dim-rank"></div>
-            <div class="card-foot" id="dim-rank-foot"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">月费差异检验与高危分群速览</h2>
-                <p class="card-sub">Mann–Whitney U 检验 + Top 6 高 Lift 分群（N ≥ 30）</p>
-              </div>
-            </div>
-            <div class="stat-strip" id="mw-strip"></div>
-            <div class="table-wrap">
-              <table class="data-table" id="table-high-risk"></table>
-            </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">月费差异检验与高危分群速览</h2>
+            <p class="card-sub">Mann–Whitney U 检验 + Top 6 高 Lift 分群（N &ge; 30）</p>
           </div>
         </div>
-
-        <div class="grid-asym">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">逻辑回归驱动因子 OR 森林图</h2>
-                <p class="card-sub">80% 训练集多变量逻辑回归 Odds Ratio 及 95% 置信区间</p>
-              </div>
-            </div>
-            <div class="chart-box tall" id="chart-forest"></div>
-            <div class="card-foot" id="forest-foot"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">多重共线性诊断（VIF）</h2>
-                <p class="card-sub">辅助回归含截距项，检验解释变量共线性风险</p>
-              </div>
-            </div>
-            <div class="table-scroll">
-              <table class="data-table" id="table-vif"></table>
-            </div>
-            <div class="card-foot" id="vif-foot"></div>
-          </div>
+        <div class="mw-strip" id="mw-strip"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="table-high-risk"></table>
         </div>
-      </section>
-
-      <!-- View 2: 分群与交叉热力 -->
-      <section class="view-panel" id="view-segments">
-        <div class="page-header">
-          <div>
-            <h1 class="page-title">分群与交叉热力</h1>
-            <p class="page-sub">按单维度对照流失率与月费敞口，并结合合同 × 在网时长与服务组合结构定位高危切片。</p>
-          </div>
-          <span class="scope-pill">横截面切片 · 不等同于队列留存曲线</span>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2 class="card-title">分群诊断维度切换</h2>
-              <p class="card-sub">点击任一维度同步更新下方流失率、美元敞口双图与明细表</p>
-            </div>
-          </div>
-          <div class="pill-bar" id="segment-dim-pills"></div>
-          <div class="kpi-grid-4" id="segment-kpis" style="margin-top:14px;margin-bottom:0;"></div>
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title" id="seg-rate-title">分组流失率</h2>
-                <p class="card-sub">虚线为全体客户均值，红色标注高于均值分群</p>
-              </div>
-            </div>
-            <div class="chart-box compact" id="chart-seg-rate"></div>
-          </div>
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title" id="seg-mrr-title">分组流失月费敞口</h2>
-                <p class="card-sub">已流失客户的月费总额（USD），深蓝标注最高敞口组</p>
-              </div>
-            </div>
-            <div class="chart-box compact" id="chart-seg-mrr"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2 class="card-title" id="seg-table-title">当前维度分组明细</h2>
-              <p class="card-sub">按分组流失率降序排列</p>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table" id="table-seg-detail"></table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2 class="card-title">合同类型 × 在网时长交叉热力图</h2>
-              <p class="card-sub">格内展示流失率与样本数（* 表示 N &lt; 30）</p>
-            </div>
-          </div>
-          <div class="chart-box compact" id="chart-cross-heat"></div>
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">服务包数量与流失率</h2>
-                <p class="card-sub">按增值服务数量或网络 × 技术支持切分</p>
-              </div>
-              <div class="seg-control" id="service-mode-toggle">
-                <button type="button" class="seg-btn active" data-val="bundle">增值服务数曲线</button>
-                <button type="button" class="seg-btn" data-val="support">网络 × 技术支持</button>
-              </div>
-            </div>
-            <div class="chart-box mid" id="chart-service"></div>
-            <div class="card-foot" id="service-foot"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">在网月数流失率曲线</h2>
-                <p class="card-sub">按合同类型分层对比（早期长约单月样本数 N &lt; 10）</p>
-              </div>
-              <div class="seg-control" id="tenure-mode-toggle">
-                <button type="button" class="seg-btn active" data-val="smooth">3 月滑动均值</button>
-                <button type="button" class="seg-btn" data-val="raw">原始月度点</button>
-              </div>
-            </div>
-            <div class="chart-box mid" id="chart-tenure"></div>
-            <div class="card-foot">月付客户在前 6 个月流失率高企，随后随在网月数递减；一年与两年合同整体保持低位。</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- View 3: 敞口帕累托与价值风险矩阵 -->
-      <section class="view-panel" id="view-pareto">
-        <div class="page-header">
-          <div>
-            <h1 class="page-title">敞口帕累托与价值风险矩阵</h1>
-            <p class="page-sub" id="pareto-subtitle"></p>
-          </div>
-          <span class="scope-pill">按训练集月费中位数与基线流失率切分</span>
-        </div>
-
-        <div class="kpi-grid-4" id="quadrant-kpis"></div>
-
-        <div class="grid-asym">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">流失月费敞口帕累托图</h2>
-                <p class="card-sub">柱图表示月费敞口，红线表示累计占比（虚线为 80% 阈值）</p>
-              </div>
-              <select class="filter-select" id="pareto-dim-select" aria-label="帕累托口径"></select>
-            </div>
-            <div class="chart-box mid" id="chart-pareto"></div>
-            <div class="card-foot" id="pareto-foot"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">价值 × 风险四象限对照</h2>
-                <p class="card-sub">气泡面积映射月费敞口，可切换柱图对比体量与敞口</p>
-              </div>
-              <div class="seg-control" id="matrix-mode-toggle">
-                <button type="button" class="seg-btn active" data-val="bubble">四象限气泡图</button>
-                <button type="button" class="seg-btn" data-val="bar">体量与敞口柱图</button>
-              </div>
-            </div>
-            <div class="chart-box mid" id="chart-matrix"></div>
-            <div class="card-foot" id="matrix-foot"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2 class="card-title">敞口与四象限明细表</h2>
-              <p class="card-sub">核对帕累托排序及各象限在网可触达客户规模</p>
-            </div>
-            <div class="seg-control" id="pareto-table-toggle">
-              <button type="button" class="seg-btn active" data-val="pareto">帕累托敞口明细</button>
-              <button type="button" class="seg-btn" data-val="quadrant">四象限明细</button>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table" id="table-pareto-detail"></table>
-          </div>
-        </div>
-      </section>
-
-      <!-- View 4: 挽留排序、收益与 A/B 规划 -->
-      <section class="view-panel" id="view-campaign">
-        <div class="page-header">
-          <div>
-            <h1 class="page-title">挽留排序、收益与 A/B 规划</h1>
-            <p class="page-sub">分层 8:2 留出集排序评估、情景敏感性测算与随机对照实验样本量规划。</p>
-          </div>
-          <span class="scope-pill">收益测算均为情景假设，非线上实测结果</span>
-        </div>
-
-        <div class="grid-asym">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">五种外呼排序策略容量对比</h2>
-                <p class="card-sub" id="strategy-sub"></p>
-              </div>
-              <div class="seg-control" id="strategy-metric-toggle">
-                <button type="button" class="seg-btn active" data-val="hit_rate">命中率 (%)</button>
-                <button type="button" class="seg-btn" data-val="recall">召回率 (%)</button>
-                <button type="button" class="seg-btn" data-val="covered_churn_mrr">覆盖流失月费 ($)</button>
-                <button type="button" class="seg-btn" data-val="lift">Lift (×)</button>
-              </div>
-            </div>
-            <div class="chart-box mid" id="chart-strategy"></div>
-            <div class="card-foot">逻辑回归概率在命中率与召回率上领先；按期望挽回月费排序在 5%–10% 与 30% 容量下覆盖更高流失月费总额。</div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">排序策略评估明细</h2>
-                <p class="card-sub">按外呼容量查看各策略命中率、召回率与 AUC</p>
-              </div>
-              <div class="seg-control" id="cap-table-toggle"></div>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="table-strategy"></table>
-            </div>
-            <div class="card-foot" id="strategy-table-foot"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title-group">
-              <h2 class="card-title">挽留 ROI 情景测算与敏感性分析</h2>
-              <p class="card-sub">基于分组规则在留出集的命中表现，按训练集 ARPU（主口径）与命中客群均月费（参考口径）双重评估</p>
-            </div>
-            <div class="seg-control" id="scenario-scope-toggle">
-              <button type="button" class="seg-btn active" data-val="slice" id="btn-scen-slice">当前容量 × 留存月数</button>
-              <button type="button" class="seg-btn" data-val="all" id="btn-scen-all">全部情景</button>
-            </div>
-          </div>
-
-          <div class="filter-row">
-            <div class="filter-item">
-              <label for="sel-cap">触达容量</label>
-              <select class="filter-select" id="sel-cap"></select>
-            </div>
-            <div class="filter-item">
-              <label for="sel-months">留存月数</label>
-              <select class="filter-select" id="sel-months"></select>
-            </div>
-            <div class="filter-item">
-              <label for="sel-cost">单次成本</label>
-              <select class="filter-select" id="sel-cost"></select>
-            </div>
-            <div class="filter-item">
-              <label for="sel-rate">挽留成功率</label>
-              <select class="filter-select" id="sel-rate"></select>
-            </div>
-          </div>
-
-          <div class="kpi-grid-4" id="scenario-kpis"></div>
-
-          <div class="grid-asym-rev" style="margin-bottom:0;">
-            <div>
-              <div class="card-sub" style="margin-bottom:8px;font-weight:600;color:var(--ink);">
-                成本 × 成功率净收益热力矩阵（当前容量与留存月数）
-              </div>
-              <div class="chart-box compact" id="chart-roi-heat"></div>
-            </div>
-            <div>
-              <div class="card-sub" style="margin-bottom:8px;font-weight:600;color:var(--ink);">
-                挽留 ROI 情景明细表（蓝色高亮当前选中组合）
-              </div>
-              <div class="table-scroll" style="max-height:270px;">
-                <table class="data-table" id="table-scenarios"></table>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid-asym">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">A/B 实验样本量规划（双侧双比例检验）</h2>
-                <p class="card-sub">对比 MDE 所需每组样本量与在网可分流池上限</p>
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-                <select class="filter-select" id="ab-pool-select" aria-label="实验基线池"></select>
-                <select class="filter-select" id="ab-alpha-select" aria-label="显著性水平">
-                  <option value="0.05" selected>α = 0.05</option>
-                  <option value="0.01">α = 0.01</option>
-                </select>
-                <select class="filter-select" id="ab-power-select" aria-label="检验功效">
-                  <option value="0.8" selected>Power = 80%</option>
-                  <option value="0.9">Power = 90%</option>
-                </select>
-              </div>
-            </div>
-            <div class="kpi-grid-4" id="ab-kpis"></div>
-            <div class="chart-box compact" id="chart-mde"></div>
-            <div class="card-foot" id="ab-foot"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <h2 class="card-title">随机分组协变量均衡性校验</h2>
-                <p class="card-sub" id="ab-balance-sub"></p>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table" id="table-ab-balance"></table>
-            </div>
-            <div class="card-foot">
-              判定标准：连续协变量 |SMD| &lt; 0.10 视为组间均衡，分类协变量卡方检验 p ≥ 0.05 视为分布无显著差异。
-              高价值高风险象限均为月付客户，合同类型为常量列，无法执行卡方检验故 p 值留空。
-            </div>
-          </div>
-        </div>
-      </section>
+      </div>
     </div>
-  </main>
-</div>
+
+    <div class="grid-asym">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">逻辑回归驱动因子 OR 森林图</h2>
+            <p class="card-sub">80% 训练集多变量逻辑回归 Odds Ratio 及 95% 置信区间</p>
+          </div>
+        </div>
+        <div class="chart-box tall" id="chart-forest"></div>
+        <div class="card-foot" id="forest-foot"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">多重共线性诊断（VIF）</h2>
+            <p class="card-sub">辅助回归含截距项，检验解释变量共线性风险</p>
+          </div>
+        </div>
+        <div class="table-scroll" style="max-height:434px;">
+          <table class="data-table" id="table-vif"></table>
+        </div>
+        <div class="card-foot" id="vif-foot"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 02: 分群与交叉热力 ==================== -->
+  <section class="view-panel" id="view-segments">
+    <header class="chapter-header">
+      <div class="chapter-title-wrap">
+        <div class="chapter-kicker">Chapter 02 &middot; Segment Diagnostics</div>
+        <h1 class="page-title">分群与交叉热力</h1>
+        <p class="page-sub">按单维度对照流失率与月费敞口，并结合合同 &times; 在网时长与服务组合结构定位高危切片。</p>
+      </div>
+      <span class="scope-note">横截面切片 &middot; 不等同于队列留存曲线</span>
+    </header>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">分群诊断维度切换</h2>
+          <p class="card-sub">选择任一业务维度同步更新下方流失率、月费敞口双图与分组明细</p>
+        </div>
+      </div>
+      <div class="pill-bar" id="segment-dim-pills"></div>
+      <div class="editorial-strip-4" id="segment-kpis" style="margin-top:16px;margin-bottom:0;"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title" id="seg-rate-title">分组流失率</h2>
+            <p class="card-sub">虚线为全体均值，酒红柱标注高于均值分群</p>
+          </div>
+        </div>
+        <div class="chart-box compact" id="chart-seg-rate"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title" id="seg-mrr-title">分组流失月费敞口</h2>
+            <p class="card-sub">已流失客户月费总额（USD），深藏青标注最高敞口组</p>
+          </div>
+        </div>
+        <div class="chart-box compact" id="chart-seg-mrr"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title" id="seg-table-title">当前维度分组明细</h2>
+          <p class="card-sub">按分组流失率降序排列</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="table-seg-detail"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">合同类型 &times; 在网时长交叉热力图</h2>
+          <p class="card-sub">格内展示流失率与样本数（* 表示 N &lt; 30）</p>
+        </div>
+      </div>
+      <div class="chart-box compact" id="chart-cross-heat"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">服务包数量与流失率</h2>
+            <p class="card-sub">按增值服务数量或网络 &times; 技术支持切分</p>
+          </div>
+          <div class="seg-control" id="service-mode-toggle">
+            <button type="button" class="seg-btn active" data-val="bundle">增值服务数曲线</button>
+            <button type="button" class="seg-btn" data-val="support">网络 &times; 技术支持</button>
+          </div>
+        </div>
+        <div class="chart-box mid" id="chart-service"></div>
+        <div class="card-foot" id="service-foot"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">在网月数流失率曲线</h2>
+            <p class="card-sub">按合同类型分层对比（早期长约单月样本数 N &lt; 10）</p>
+          </div>
+          <div class="seg-control" id="tenure-mode-toggle">
+            <button type="button" class="seg-btn active" data-val="smooth">3 月滑动均值</button>
+            <button type="button" class="seg-btn" data-val="raw">原始月度点</button>
+          </div>
+        </div>
+        <div class="chart-box mid" id="chart-tenure"></div>
+        <div class="card-foot">月付客户在前 6 个月流失率显著高企，随后随在网月数递减；一年与两年合同整体维持低位。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 03: 敞口帕累托与价值风险矩阵 ==================== -->
+  <section class="view-panel" id="view-pareto">
+    <header class="chapter-header">
+      <div class="chapter-title-wrap">
+        <div class="chapter-kicker">Chapter 03 &middot; Revenue Exposure</div>
+        <h1 class="page-title">敞口帕累托与价值风险矩阵</h1>
+        <p class="page-sub" id="pareto-subtitle"></p>
+      </div>
+      <span class="scope-note">按训练集月费中位数与基线流失率切分</span>
+    </header>
+
+    <div class="editorial-strip-4 standalone" id="quadrant-kpis"></div>
+
+    <div class="grid-pareto">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">流失月费敞口帕累托图</h2>
+            <p class="card-sub">柱图表示月费敞口，酒红折线表示累计占比（虚线为 80% 阈值）</p>
+          </div>
+          <select class="filter-select" id="pareto-dim-select" aria-label="帕累托口径"></select>
+        </div>
+        <div class="chart-box quadrant" id="chart-pareto"></div>
+        <div class="card-foot" id="pareto-foot"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-group">
+            <h2 class="card-title">价值 &times; 风险四象限对照</h2>
+            <p class="card-sub">气泡面积映射月费敞口，可切换柱图对比体量与敞口</p>
+          </div>
+          <div class="seg-control" id="matrix-mode-toggle">
+            <button type="button" class="seg-btn active" data-val="bubble">四象限气泡图</button>
+            <button type="button" class="seg-btn" data-val="bar">体量与敞口柱图</button>
+          </div>
+        </div>
+        <div class="chart-box quadrant" id="chart-matrix"></div>
+        <div class="card-foot" id="matrix-foot"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">敞口与四象限明细表</h2>
+          <p class="card-sub">核对帕累托排序及各象限在网可触达客户规模</p>
+        </div>
+        <div class="seg-control" id="pareto-table-toggle">
+          <button type="button" class="seg-btn active" data-val="pareto">帕累托敞口明细</button>
+          <button type="button" class="seg-btn" data-val="quadrant">四象限明细</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="table-pareto-detail"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CHAPTER 04: 挽留排序、收益与 A/B 规划 ==================== -->
+  <section class="view-panel" id="view-campaign">
+    <header class="chapter-header">
+      <div class="chapter-title-wrap">
+        <div class="chapter-kicker">Chapter 04 &middot; Retention &amp; Experiment Plan</div>
+        <h1 class="page-title">挽留排序、收益与 A/B 规划</h1>
+        <p class="page-sub">分层 8:2 留出集排序评估、情景敏感性测算与随机对照实验样本量规划。</p>
+      </div>
+      <span class="scope-note">收益测算均为情景假设，非线上实测结果</span>
+    </header>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">五种外呼排序策略容量对比</h2>
+          <p class="card-sub" id="strategy-sub"></p>
+        </div>
+        <div class="seg-control" id="strategy-metric-toggle">
+          <button type="button" class="seg-btn active" data-val="hit_rate">命中率 (%)</button>
+          <button type="button" class="seg-btn" data-val="recall">召回率 (%)</button>
+          <button type="button" class="seg-btn" data-val="covered_churn_mrr">覆盖流失月费 ($)</button>
+          <button type="button" class="seg-btn" data-val="lift">Lift (&times;)</button>
+        </div>
+      </div>
+      <div class="chart-box strategy" id="chart-strategy"></div>
+      <div class="card-foot">逻辑回归概率在命中率与召回率上领先；按期望挽回月费排序在 5%–10% 与 30% 容量下覆盖更高流失月费总额。</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">排序策略评估明细</h2>
+          <p class="card-sub">按外呼容量查看各策略命中率、召回率、覆盖月费敞口与全局排序 AUC</p>
+        </div>
+        <div class="seg-control" id="cap-table-toggle"></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="table-strategy"></table>
+      </div>
+      <div class="card-foot" id="strategy-table-foot"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">挽留 ROI 情景测算与敏感性分析</h2>
+          <p class="card-sub">基于分组规则在留出集的命中表现，按训练集 ARPU（主口径）与命中客群均月费（参考口径）双重评估</p>
+        </div>
+        <div class="seg-control" id="scenario-scope-toggle">
+          <button type="button" class="seg-btn active" data-val="slice" id="btn-scen-slice">当前容量 &times; 留存月数</button>
+          <button type="button" class="seg-btn" data-val="all" id="btn-scen-all">全部情景</button>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <div class="filter-item">
+          <label for="sel-cap">触达容量</label>
+          <select class="filter-select" id="sel-cap"></select>
+        </div>
+        <div class="filter-item">
+          <label for="sel-months">留存月数</label>
+          <select class="filter-select" id="sel-months"></select>
+        </div>
+        <div class="filter-item">
+          <label for="sel-cost">单次成本</label>
+          <select class="filter-select" id="sel-cost"></select>
+        </div>
+        <div class="filter-item">
+          <label for="sel-rate">挽留成功率</label>
+          <select class="filter-select" id="sel-rate"></select>
+        </div>
+      </div>
+
+      <div class="editorial-strip-4" id="scenario-kpis"></div>
+
+      <div class="grid-roi">
+        <div>
+          <div class="subpanel-heading">成本 &times; 成功率净收益热力矩阵（当前容量与留存月数）</div>
+          <div class="chart-box compact" id="chart-roi-heat"></div>
+        </div>
+        <div>
+          <div class="subpanel-heading">挽留 ROI 情景明细表（高亮行对应当前选中参数）</div>
+          <div class="table-scroll" style="max-height:315px;">
+            <table class="data-table compact-table" id="table-scenarios"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">A/B 实验样本量规划（双侧双比例检验）</h2>
+          <p class="card-sub">对比最小可检测效应（MDE）所需每组样本量与在网可分流池上限</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <select class="filter-select" id="ab-pool-select" aria-label="实验基线池"></select>
+          <select class="filter-select" id="ab-alpha-select" aria-label="显著性水平">
+            <option value="0.05" selected>&alpha; = 0.05</option>
+            <option value="0.01">&alpha; = 0.01</option>
+          </select>
+          <select class="filter-select" id="ab-power-select" aria-label="检验功效">
+            <option value="0.8" selected>Power = 80%</option>
+            <option value="0.9">Power = 90%</option>
+          </select>
+        </div>
+      </div>
+      <div class="editorial-strip-4" id="ab-kpis"></div>
+      <div class="chart-box compact" id="chart-mde"></div>
+      <div class="card-foot" id="ab-foot"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-group">
+          <h2 class="card-title">随机分组协变量均衡性检验</h2>
+          <p class="card-sub" id="ab-balance-sub"></p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="table-ab-balance"></table>
+      </div>
+      <div class="card-foot">
+        判定标准：连续协变量 |SMD| &lt; 0.10 视为组间均衡，分类协变量卡方检验 p &ge; 0.05 视为分布无显著差异。
+        高价值高风险象限均为月付客户，合同类型为常量列，无法执行卡方检验故 p 值留空。
+      </div>
+    </div>
+  </section>
+
+  <footer class="briefing-footer" id="briefing-footer">
+    <span>电信客户流失战略简报 &middot; 静态数据快照自动汇编</span>
+    <span>口径说明：横截面关联分析与留出集情景测算，不代表线上实测因果效应</span>
+  </footer>
+</main>
 
 <script id="portal-data" type="application/json">__PORTAL_DATA__</script>
 <script>
@@ -1323,26 +1468,40 @@ table.data-table tbody tr.row-highlight {
   var DATA = JSON.parse(document.getElementById("portal-data").textContent);
 
   var PALETTE = {
-    blue: "#2563EB",
-    blueLight: "#93C5FD",
-    bluePale: "#DBEAFE",
-    red: "#DC2626",
-    redSoft: "#FCA5A5",
-    green: "#059669",
-    amber: "#D97706",
-    slate: "#64748B",
-    slateLight: "#CBD5E1",
-    ink: "#0F172A",
-    muted: "#475569",
-    grid: "#E2E8F0",
-    purple: "#7C3AED"
+    navy: "#1E3A5F",
+    navySoft: "#7D93AE",
+    navyPale: "#E9EEF4",
+    burgundy: "#9F1239",
+    burgundySoft: "#D69AA9",
+    burgundyPale: "#FBF1F4",
+    pine: "#1B6B56",
+    pineSoft: "#89BBAE",
+    gold: "#B45309",
+    goldSoft: "#DDB68C",
+    sand: "#D6D1C4",
+    stone: "#57534E",
+    muted: "#8C857B",
+    ink: "#1C1917",
+    grid: "#EAE5DA",
+    axisLine: "#CFC9BA"
+  };
+
+  var CHART_FONT = '"Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif';
+
+  var TOOLTIP_BASE = {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#D6D1C4",
+    borderWidth: 1,
+    padding: [10, 13],
+    textStyle: { color: "#1C1917", fontSize: 12, fontFamily: CHART_FONT },
+    extraCssText: "box-shadow: 0 4px 14px rgba(28,25,23,0.08); border-radius: 2px;"
   };
 
   var VIEWS = [
-    { id: "overview", label: "经营总览" },
-    { id: "segments", label: "分群与交叉热力" },
-    { id: "pareto", label: "敞口帕累托与价值风险" },
-    { id: "campaign", label: "挽留排序与 A/B 规划" }
+    { id: "overview", num: "01", label: "经营总览" },
+    { id: "segments", num: "02", label: "分群与交叉热力" },
+    { id: "pareto", num: "03", label: "敞口帕累托与象限" },
+    { id: "campaign", num: "04", label: "挽留排序与 A/B 规划" }
   ];
 
   var STATE = {
@@ -1381,13 +1540,6 @@ table.data-table tbody tr.row-highlight {
     return Math.round(Number(v)).toLocaleString("en-US");
   }
 
-  function fmtNum(v, d) {
-    return Number(v).toLocaleString("en-US", {
-      minimumFractionDigits: d,
-      maximumFractionDigits: d
-    });
-  }
-
   function fmtPct(v, d) {
     return (Number(v) * 100).toFixed(d == null ? 1 : d) + "%";
   }
@@ -1415,11 +1567,31 @@ table.data-table tbody tr.row-highlight {
     return Number(v).toFixed(4);
   }
 
+  function makeTooltip(extra) {
+    var out = {};
+    Object.keys(TOOLTIP_BASE).forEach(function (k) { out[k] = TOOLTIP_BASE[k]; });
+    Object.keys(extra).forEach(function (k) { out[k] = extra[k]; });
+    return out;
+  }
+
+  function renderStripCells(items) {
+    return items.map(function (c) {
+      var valClass = "est-value" + (c.tone ? " tone-" + c.tone : "");
+      return (
+        '<div class="est-cell">' +
+        '<div class="est-label">' + esc(c.label) + "</div>" +
+        '<div class="' + valClass + '">' + c.value + "</div>" +
+        '<div class="est-note">' + c.note + "</div>" +
+        "</div>"
+      );
+    }).join("");
+  }
+
   function getChart(domId) {
     if (!ECHARTS_READY || typeof window.echarts === "undefined") {
       var elFallback = document.getElementById(domId);
       if (elFallback && !elFallback.querySelector(".chart-fallback")) {
-        elFallback.innerHTML = '<div class="chart-fallback">图表引擎未加载（离线状态），请参考页面指标卡片与明细表。</div>';
+        elFallback.innerHTML = '<div class="chart-fallback">图表引擎未加载（离线状态），请参考页面核心指标带与明细数据表。</div>';
       }
       return null;
     }
@@ -1453,22 +1625,15 @@ table.data-table tbody tr.row-highlight {
     });
   }
 
-  /* Navigation & Chrome */
+  /* ==================== Masthead & Chapter Navigation ==================== */
   function initChrome() {
-    var sb = document.getElementById("sidebar-nav");
-    var mb = document.getElementById("mobile-nav");
-    sb.innerHTML = VIEWS.map(function (v, idx) {
+    var nav = document.getElementById("top-nav");
+    nav.innerHTML = VIEWS.map(function (v, idx) {
       return (
-        '<button type="button" class="nav-btn' + (idx === 0 ? " active" : "") + '" data-view="' + v.id + '">' +
-        '<span class="nav-idx">0' + (idx + 1) + "</span>" +
+        '<button type="button" class="nav-tab' + (idx === 0 ? " active" : "") + '" data-view="' + v.id + '">' +
+        '<span class="nav-num">' + v.num + "</span>" +
         "<span>" + esc(v.label) + "</span>" +
         "</button>"
-      );
-    }).join("");
-    mb.innerHTML = VIEWS.map(function (v, idx) {
-      return (
-        '<button type="button" class="' + (idx === 0 ? "active" : "") + '" data-view="' + v.id + '">' +
-        esc(v.label) + "</button>"
       );
     }).join("");
 
@@ -1481,29 +1646,23 @@ table.data-table tbody tr.row-highlight {
         b.classList.toggle("active", b.getAttribute("data-view") === viewId);
       });
       renderView(viewId);
+      window.scrollTo({ top: 0, behavior: "instant" });
       window.setTimeout(resizeActiveCharts, 40);
     }
 
-    sb.addEventListener("click", function (ev) {
-      var btn = ev.target.closest("button[data-view]");
-      if (btn) switchView(btn.getAttribute("data-view"));
-    });
-    mb.addEventListener("click", function (ev) {
+    nav.addEventListener("click", function (ev) {
       var btn = ev.target.closest("button[data-view]");
       if (btn) switchView(btn.getAttribute("data-view"));
     });
 
     var k = DATA.kpi_overview;
     var meta = DATA.summary.metadata;
-    document.getElementById("sidebar-meta").innerHTML =
-      '<div class="meta-title">数据快照口径</div>' +
-      '<div class="meta-row"><span>客户样本</span><span class="meta-val">' + fmtInt(k.customers) + "</span></div>" +
-      '<div class="meta-row"><span>流失客户</span><span class="meta-val">' + fmtInt(k.churned) + " (" + fmtPct(k.churn_rate, 1) + ")</span></div>" +
-      '<div class="meta-row"><span>留出评估集</span><span class="meta-val">' + fmtInt(DATA.holdout.rows) + "</span></div>" +
-      '<div class="meta-row"><span>随机种子</span><span class="meta-val">' + esc(meta.seed) + "</span></div>";
+    document.getElementById("masthead-meta").innerHTML =
+      '<span class="snapshot-tag"><span class="snapshot-dot"></span>N = ' +
+      fmtInt(k.customers) + " &middot; Seed " + esc(meta.seed) + "</span>";
   }
 
-  /* ==================== VIEW 1: 经营总览 ==================== */
+  /* ==================== CHAPTER 01: 经营总览 ==================== */
   function renderOverviewStatic() {
     var k = DATA.kpi_overview;
     var s = DATA.summary;
@@ -1512,67 +1671,59 @@ table.data-table tbody tr.row-highlight {
     var hvhr = s.high_value_high_risk;
 
     document.getElementById("overview-subtitle").textContent =
-      "全量 " + fmtInt(k.customers) + " 名电信客户横截面分析；总 MRR " + fmtMoney(k.mrr, 0) +
-      "，流失月费敞口占比 " + fmtPct(k.churned_mrr_share, 1) + "。";
+      "全量 " + fmtInt(k.customers) + " 名电信客户横截面分析；总月费收入 MRR " + fmtMoney(k.mrr, 0) +
+      "，已流失客户月费敞口占比 " + fmtPct(k.churned_mrr_share, 1) + "。";
 
     var cards = [
       {
         label: "客户总量",
         value: fmtInt(k.customers),
-        note: "在网 " + fmtInt(k.retained) + " · 流失 " + fmtInt(k.churned),
-        tone: "blue"
+        note: "在网 " + fmtInt(k.retained) + " &middot; 流失 " + fmtInt(k.churned),
+        tone: ""
       },
       {
         label: "总体流失率",
         value: fmtPct(k.churn_rate, 1),
-        note: '流失客户 <strong class="red">' + fmtInt(k.churned) + " 人</strong>",
-        tone: "red"
+        note: '流失客户 <strong class="burgundy">' + fmtInt(k.churned) + " 人</strong>",
+        tone: "burgundy"
       },
       {
         label: "总月费收入 (MRR)",
         value: fmtMoney(k.mrr, 0),
-        note: "单客平均月费 ARPU " + fmtMoney(k.arpu, 2),
-        tone: "blue"
+        note: "单客均月费 ARPU " + fmtMoney(k.arpu, 2),
+        tone: ""
       },
       {
         label: "流失月费敞口",
         value: fmtMoney(k.churned_mrr, 0),
-        note: '占总 MRR <strong class="red">' + fmtPct(k.churned_mrr_share, 1) + "</strong>",
-        tone: "red"
+        note: '占总 MRR <strong class="burgundy">' + fmtPct(k.churned_mrr_share, 1) + "</strong>",
+        tone: "burgundy"
       },
       {
         label: "最强关联维度",
         value: esc(strongV.dimension),
         note: "Cramér's V = " + strongV.cramers_v.toFixed(3) + "（极差最大：" + esc(strongR.dimension) + "）",
-        tone: "amber"
+        tone: "gold"
       },
       {
         label: "高价值高风险象限",
         value: fmtInt(hvhr.customers) + " 人",
-        note: '流失率 <strong class="red">' + fmtPct(hvhr.churn_rate, 1) + "</strong> · 在网 " + fmtInt(hvhr.active_customers) + " 人",
-        tone: "red"
+        note: '流失率 <strong class="burgundy">' + fmtPct(hvhr.churn_rate, 1) + "</strong> &middot; 在网 " + fmtInt(hvhr.active_customers),
+        tone: "burgundy"
       }
     ];
-    document.getElementById("overview-kpis").innerHTML = cards.map(function (c) {
-      return (
-        '<div class="kpi-card tone-' + c.tone + '">' +
-        '<div class="kpi-label">' + esc(c.label) + "</div>" +
-        '<div class="kpi-value">' + c.value + "</div>" +
-        '<div class="kpi-note">' + c.note + "</div>" +
-        "</div>"
-      );
-    }).join("");
+    document.getElementById("overview-kpis").innerHTML = renderStripCells(cards);
 
     var mw = s.monthly_charges_test;
     var diff = Number(mw.churned_median.toFixed(2)) - Number(mw.retained_median.toFixed(2));
     document.getElementById("mw-strip").innerHTML =
-      '<div><div class="stat-mini-label">流失客户月费中位数</div>' +
-      '<div class="stat-mini-val" style="color:var(--red);">' + fmtMoney(mw.churned_median, 2) + "</div>" +
+      '<div class="mw-cell"><div class="stat-mini-label">流失客户月费中位数</div>' +
+      '<div class="stat-mini-val burgundy">' + fmtMoney(mw.churned_median, 2) + "</div>" +
       '<div class="stat-mini-sub">较留存组高 ' + fmtMoney(diff, 2) + "</div></div>" +
-      '<div><div class="stat-mini-label">留存客户月费中位数</div>' +
+      '<div class="mw-cell"><div class="stat-mini-label">留存客户月费中位数</div>' +
       '<div class="stat-mini-val">' + fmtMoney(mw.retained_median, 2) + "</div>" +
       '<div class="stat-mini-sub">当前在网客群</div></div>' +
-      '<div><div class="stat-mini-label">Mann–Whitney U 双侧 p</div>' +
+      '<div class="mw-cell"><div class="stat-mini-label">Mann–Whitney U 双侧 p</div>' +
       '<div class="stat-mini-val">' + fmtP(mw.p_value) + "</div>" +
       '<div class="stat-mini-sub">U = ' + fmtInt(mw.u_statistic) + "</div></div>";
 
@@ -1592,8 +1743,8 @@ table.data-table tbody tr.row-highlight {
         return (
           "<tr>" +
           "<td>" + esc(r.dimension + " · " + r.segment_label) + "</td>" +
-          '<td class="num"><span class="bar-cell"><span class="mini-bar"><span class="mini-bar-fill" style="width:' + w + '%;background:' + PALETTE.red + ';"></span></span>' + fmtPct(r.churn_rate, 1) + "</span></td>" +
-          '<td class="num">' + r.lift.toFixed(2) + "×</td>" +
+          '<td class="num"><span class="bar-cell"><span class="mini-bar"><span class="mini-bar-fill" style="width:' + w + '%;background:' + PALETTE.burgundy + ';"></span></span>' + fmtPct(r.churn_rate, 1) + "</span></td>" +
+          '<td class="num">' + r.lift.toFixed(2) + "&times;</td>" +
           '<td class="num">' + fmtMoney(r.churned_mrr, 0) + "</td>" +
           "</tr>"
         );
@@ -1609,8 +1760,8 @@ table.data-table tbody tr.row-highlight {
       "<tbody>" +
       vifList.map(function (r) {
         var badge = r.vif >= 10
-          ? '<span class="badge badge-red">高共线 (≥10)</span>'
-          : (r.vif >= 5 ? '<span class="badge badge-amber">轻度关注 (5–10)</span>' : '<span class="badge badge-green">正常 (&lt;5)</span>');
+          ? '<span class="badge badge-burgundy">高共线 (&ge;10)</span>'
+          : (r.vif >= 5 ? '<span class="badge badge-gold">轻度关注 (5–10)</span>' : '<span class="badge badge-pine">正常 (&lt;5)</span>');
         return (
           "<tr>" +
           "<td>" + esc(r.feature_label) + "</td>" +
@@ -1649,21 +1800,22 @@ table.data-table tbody tr.row-highlight {
       return {
         value: val,
         itemStyle: {
-          color: rankFromTop < 3 ? PALETTE.blue : PALETTE.blueLight,
-          borderRadius: [0, 4, 4, 0]
+          color: rankFromTop < 3 ? PALETTE.navy : PALETTE.sand,
+          borderRadius: [0, 2, 2, 0]
         },
         raw: r
       };
     });
     var maxVal = Math.max.apply(null, vals.map(function (d) { return d.value; }));
-    var axisMax = isRange ? Math.ceil(maxVal * 1.18 / 5) * 5 : Math.min(1, Number((maxVal * 1.22).toFixed(2)));
+    var axisMax = isRange ? Math.ceil(maxVal * 1.18 / 10) * 10 : Math.min(1, Number((maxVal * 1.24).toFixed(2)));
 
     chart.setOption({
-      animationDuration: 350,
-      grid: { top: 52, bottom: 64, left: 100, right: 68 },
-      tooltip: {
+      animationDuration: 320,
+      textStyle: { fontFamily: CHART_FONT },
+      grid: { top: 54, bottom: 76, left: 108, right: 76 },
+      tooltip: makeTooltip({
         trigger: "axis",
-        axisPointer: { type: "shadow" },
+        axisPointer: { type: "shadow", shadowStyle: { color: "rgba(30,58,95,0.05)" } },
         formatter: function (params) {
           var r = params[0].data.raw;
           return (
@@ -1674,22 +1826,22 @@ table.data-table tbody tr.row-highlight {
             "BH-FDR p：" + fmtP(r.p_adj_fdr)
           );
         }
-      },
+      }),
       xAxis: {
         type: "value",
         min: 0,
         max: axisMax,
         name: isRange ? "流失率极差（百分点）" : "Cramér's V 效应量",
         nameLocation: "middle",
-        nameGap: 30,
-        nameTextStyle: { color: PALETTE.muted, fontSize: 12 },
+        nameGap: 32,
+        nameTextStyle: { color: PALETTE.stone, fontSize: 12 },
         axisLabel: { color: PALETTE.muted, fontSize: 11.5 },
         splitLine: { lineStyle: { color: PALETTE.grid } }
       },
       yAxis: {
         type: "category",
         data: labels,
-        axisLine: { lineStyle: { color: PALETTE.slateLight } },
+        axisLine: { lineStyle: { color: PALETTE.axisLine } },
         axisTick: { show: false },
         axisLabel: { color: PALETTE.ink, fontSize: 12 }
       },
@@ -1700,7 +1852,7 @@ table.data-table tbody tr.row-highlight {
         label: {
           show: true,
           position: "right",
-          distance: 6,
+          distance: 7,
           color: PALETTE.ink,
           fontSize: 11.5,
           formatter: function (p) {
@@ -1745,16 +1897,17 @@ table.data-table tbody tr.row-highlight {
     });
 
     chart.setOption({
-      animationDuration: 350,
-      grid: { top: 52, bottom: 84, left: 176, right: 58 },
+      animationDuration: 320,
+      textStyle: { fontFamily: CHART_FONT },
+      grid: { top: 54, bottom: 92, left: 186, right: 64 },
       legend: {
-        bottom: 4,
+        bottom: 6,
         left: "center",
-        itemGap: 18,
-        textStyle: { color: PALETTE.muted, fontSize: 11.5 },
+        itemGap: 20,
+        textStyle: { color: PALETTE.stone, fontSize: 11.5 },
         data: ["风险上升 (p < 0.05)", "风险下降 (p < 0.05)", "不显著 (p ≥ 0.05)"]
       },
-      tooltip: {
+      tooltip: makeTooltip({
         trigger: "item",
         formatter: function (p) {
           var r = p.data && p.data.raw ? p.data.raw : rows[p.value[1]];
@@ -1767,7 +1920,7 @@ table.data-table tbody tr.row-highlight {
             "p 值：" + fmtP(r.p_value) + (r.significant ? "（显著）" : "（不显著）")
           );
         }
-      },
+      }),
       xAxis: {
         type: "log",
         logBase: 10,
@@ -1776,7 +1929,7 @@ table.data-table tbody tr.row-highlight {
         name: "Odds Ratio（对数刻度，虚线 OR = 1.0）",
         nameLocation: "middle",
         nameGap: 28,
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+        nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
         axisLabel: {
           color: PALETTE.muted,
           fontSize: 11,
@@ -1787,7 +1940,7 @@ table.data-table tbody tr.row-highlight {
       yAxis: {
         type: "category",
         data: categories,
-        axisLine: { lineStyle: { color: PALETTE.slateLight } },
+        axisLine: { lineStyle: { color: PALETTE.axisLine } },
         axisTick: { show: false },
         axisLabel: { color: PALETTE.ink, fontSize: 11.5 }
       },
@@ -1808,17 +1961,17 @@ table.data-table tbody tr.row-highlight {
                 {
                   type: "line",
                   shape: { x1: low[0], y1: low[1], x2: high[0], y2: high[1] },
-                  style: { stroke: "#94A3B8", lineWidth: 2 }
+                  style: { stroke: "#A8A29E", lineWidth: 1.9 }
                 },
                 {
                   type: "line",
                   shape: { x1: low[0], y1: low[1] - cap, x2: low[0], y2: low[1] + cap },
-                  style: { stroke: "#94A3B8", lineWidth: 1.5 }
+                  style: { stroke: "#A8A29E", lineWidth: 1.4 }
                 },
                 {
                   type: "line",
                   shape: { x1: high[0], y1: high[1] - cap, x2: high[0], y2: high[1] + cap },
-                  style: { stroke: "#94A3B8", lineWidth: 1.5 }
+                  style: { stroke: "#A8A29E", lineWidth: 1.4 }
                 }
               ]
             };
@@ -1827,7 +1980,7 @@ table.data-table tbody tr.row-highlight {
           markLine: {
             silent: true,
             symbol: "none",
-            lineStyle: { color: PALETTE.muted, type: "dashed", width: 1.4 },
+            lineStyle: { color: PALETTE.stone, type: "dashed", width: 1.3 },
             label: { show: false },
             data: [{ xAxis: 1 }]
           }
@@ -1837,7 +1990,7 @@ table.data-table tbody tr.row-highlight {
           type: "scatter",
           symbolSize: 10,
           z: 3,
-          itemStyle: { color: PALETTE.red, borderColor: "#FFFFFF", borderWidth: 1.5 },
+          itemStyle: { color: PALETTE.burgundy, borderColor: "#FFFFFF", borderWidth: 1.5 },
           data: upPts
         },
         {
@@ -1845,7 +1998,7 @@ table.data-table tbody tr.row-highlight {
           type: "scatter",
           symbolSize: 10,
           z: 3,
-          itemStyle: { color: PALETTE.green, borderColor: "#FFFFFF", borderWidth: 1.5 },
+          itemStyle: { color: PALETTE.pine, borderColor: "#FFFFFF", borderWidth: 1.5 },
           data: downPts
         },
         {
@@ -1853,14 +2006,14 @@ table.data-table tbody tr.row-highlight {
           type: "scatter",
           symbolSize: 10,
           z: 3,
-          itemStyle: { color: PALETTE.amber, borderColor: "#FFFFFF", borderWidth: 1.5 },
+          itemStyle: { color: PALETTE.gold, borderColor: "#FFFFFF", borderWidth: 1.5 },
           data: nsPts
         }
       ]
     }, true);
   }
 
-  /* ==================== VIEW 2: 分群与交叉热力 ==================== */
+  /* ==================== CHAPTER 02: 分群与交叉热力 ==================== */
   function initSegmentsControls() {
     var dims = [];
     DATA.segment_churn.forEach(function (r) {
@@ -1901,34 +2054,26 @@ table.data-table tbody tr.row-highlight {
 
     var rangePp = test ? (test.churn_rate_range * 100) : ((rows[0].churn_rate - rows[rows.length - 1].churn_rate) * 100);
     var kpis = [
-      { label: "最高流失分组", value: esc(top.segment_label), note: '流失率 <strong class="red">' + fmtPct(top.churn_rate, 1) + "</strong>（Lift " + top.lift.toFixed(2) + "×）", tone: "red" },
-      { label: "组间流失率极差", value: rangePp.toFixed(1) + " pp", note: "最高分组减最低分组", tone: "amber" },
-      { label: "Cramér's V 效应量", value: test ? test.cramers_v.toFixed(3) : "—", note: "全量卡方关联强度", tone: "blue" },
-      { label: "BH-FDR 校正 p 值", value: test ? fmtP(test.p_adj_fdr) : "—", note: "原始 p = " + (test ? fmtP(test.p_value) : "—"), tone: "green" }
+      { label: "最高流失分组", value: esc(top.segment_label), note: '流失率 <strong class="burgundy">' + fmtPct(top.churn_rate, 1) + "</strong>（Lift " + top.lift.toFixed(2) + "&times;）", tone: "burgundy" },
+      { label: "组间流失率极差", value: rangePp.toFixed(1) + " pp", note: "最高分组减最低分组", tone: "gold" },
+      { label: "Cramér's V 效应量", value: test ? test.cramers_v.toFixed(3) : "—", note: "全量卡方关联强度", tone: "" },
+      { label: "BH-FDR 校正 p 值", value: test ? fmtP(test.p_adj_fdr) : "—", note: "原始 p = " + (test ? fmtP(test.p_value) : "—"), tone: "pine" }
     ];
-    document.getElementById("segment-kpis").innerHTML = kpis.map(function (c) {
-      return (
-        '<div class="kpi-card tone-' + c.tone + '">' +
-        '<div class="kpi-label">' + esc(c.label) + "</div>" +
-        '<div class="kpi-value">' + c.value + "</div>" +
-        '<div class="kpi-note">' + c.note + "</div>" +
-        "</div>"
-      );
-    }).join("");
+    document.getElementById("segment-kpis").innerHTML = renderStripCells(kpis);
 
     document.getElementById("table-seg-detail").innerHTML =
       "<thead><tr><th>分组</th><th class=\"num\">客户数</th><th class=\"num\">流失人数</th><th class=\"num\">流失率</th><th class=\"num\">Lift</th><th class=\"num\">流失占比</th><th class=\"num\">流失月费敞口</th></tr></thead>" +
       "<tbody>" +
       rows.map(function (r) {
         var w = Math.min(100, r.churn_rate * 100).toFixed(1);
-        var barColor = r.churn_rate > overall ? PALETTE.red : PALETTE.blue;
+        var barColor = r.churn_rate > overall ? PALETTE.burgundy : PALETTE.navy;
         return (
           "<tr>" +
           "<td><strong>" + esc(r.segment_label) + "</strong></td>" +
           '<td class="num">' + fmtInt(r.customers) + "</td>" +
           '<td class="num">' + fmtInt(r.churned) + "</td>" +
           '<td class="num"><span class="bar-cell"><span class="mini-bar"><span class="mini-bar-fill" style="width:' + w + '%;background:' + barColor + ';"></span></span>' + fmtPct(r.churn_rate, 1) + "</span></td>" +
-          '<td class="num">' + r.lift.toFixed(2) + "×</td>" +
+          '<td class="num">' + r.lift.toFixed(2) + "&times;</td>" +
           '<td class="num">' + fmtPct(r.churn_share, 1) + "</td>" +
           '<td class="num">' + fmtMoney(r.churned_mrr, 2) + "</td>" +
           "</tr>"
@@ -1941,19 +2086,21 @@ table.data-table tbody tr.row-highlight {
 
     var rateChart = getChart("chart-seg-rate");
     if (rateChart) {
-      var maxRate = Math.min(100, Math.ceil(Math.max.apply(null, rows.map(function (r) { return r.churn_rate * 100; })) * 1.24 / 5) * 5);
+      var maxRate = Math.min(100, Math.ceil(Math.max.apply(null, rows.map(function (r) { return r.churn_rate * 100; })) * 1.25 / 5) * 5);
       rateChart.setOption({
-        animationDuration: 300,
-        grid: { top: 52, bottom: 68, left: 136, right: 64 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 56, bottom: 78, left: 142, right: 78 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
-          textStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          itemGap: 20,
+          textStyle: { color: PALETTE.stone, fontSize: 11.5 },
           data: ["高于全体均值", "低于或接近均值"]
         },
-        tooltip: {
+        tooltip: makeTooltip({
           trigger: "axis",
-          axisPointer: { type: "shadow" },
+          axisPointer: { type: "shadow", shadowStyle: { color: "rgba(30,58,95,0.05)" } },
           formatter: function (ps) {
             var p = ps.find(function (x) { return x.value != null; });
             if (!p) return "";
@@ -1963,10 +2110,10 @@ table.data-table tbody tr.row-highlight {
               "客户数：" + fmtInt(r.customers) + "<br/>" +
               "流失人数：" + fmtInt(r.churned) + "<br/>" +
               "流失率：" + fmtPct(r.churn_rate, 1) + "<br/>" +
-              "相对均值 Lift：" + r.lift.toFixed(2) + "×"
+              "相对均值 Lift：" + r.lift.toFixed(2) + "&times;"
             );
           }
-        },
+        }),
         xAxis: {
           type: "value",
           min: 0,
@@ -1977,7 +2124,7 @@ table.data-table tbody tr.row-highlight {
         yAxis: {
           type: "category",
           data: labels,
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisTick: { show: false },
           axisLabel: { color: PALETTE.ink, fontSize: 11.5 }
         },
@@ -1987,11 +2134,11 @@ table.data-table tbody tr.row-highlight {
             type: "bar",
             stack: "rate",
             barWidth: 18,
-            itemStyle: { color: PALETTE.red, borderRadius: [0, 4, 4, 0] },
+            itemStyle: { color: PALETTE.burgundy, borderRadius: [0, 2, 2, 0] },
             label: {
               show: true,
               position: "right",
-              distance: 5,
+              distance: 6,
               color: PALETTE.ink,
               fontSize: 11,
               formatter: function (p) { return p.value == null ? "" : Number(p.value).toFixed(1) + "%"; }
@@ -2000,11 +2147,11 @@ table.data-table tbody tr.row-highlight {
             markLine: {
               silent: true,
               symbol: "none",
-              lineStyle: { color: PALETTE.muted, type: "dashed", width: 1.4 },
+              lineStyle: { color: PALETTE.stone, type: "dashed", width: 1.3 },
               label: {
                 position: "end",
-                distance: 4,
-                color: PALETTE.muted,
+                distance: 8,
+                color: PALETTE.stone,
                 fontSize: 11,
                 formatter: "均值 " + fmtPct(overall, 1)
               },
@@ -2016,11 +2163,11 @@ table.data-table tbody tr.row-highlight {
             type: "bar",
             stack: "rate",
             barWidth: 18,
-            itemStyle: { color: PALETTE.blue, borderRadius: [0, 4, 4, 0] },
+            itemStyle: { color: PALETTE.navy, borderRadius: [0, 2, 2, 0] },
             label: {
               show: true,
               position: "right",
-              distance: 5,
+              distance: 6,
               color: PALETTE.ink,
               fontSize: 11,
               formatter: function (p) { return p.value == null ? "" : Number(p.value).toFixed(1) + "%"; }
@@ -2035,17 +2182,19 @@ table.data-table tbody tr.row-highlight {
     if (mrrChart) {
       var maxMrr = Math.max.apply(null, rows.map(function (r) { return r.churned_mrr; }));
       mrrChart.setOption({
-        animationDuration: 300,
-        grid: { top: 52, bottom: 68, left: 136, right: 76 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 56, bottom: 78, left: 142, right: 82 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
-          textStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          itemGap: 20,
+          textStyle: { color: PALETTE.stone, fontSize: 11.5 },
           data: ["最高敞口分组", "其余分组"]
         },
-        tooltip: {
+        tooltip: makeTooltip({
           trigger: "axis",
-          axisPointer: { type: "shadow" },
+          axisPointer: { type: "shadow", shadowStyle: { color: "rgba(30,58,95,0.05)" } },
           formatter: function (ps) {
             var p = ps.find(function (x) { return x.value != null; });
             if (!p) return "";
@@ -2057,11 +2206,11 @@ table.data-table tbody tr.row-highlight {
               "占总流失人数：" + fmtPct(r.churn_share, 1)
             );
           }
-        },
+        }),
         xAxis: {
           type: "value",
           min: 0,
-          max: Math.ceil(maxMrr * 1.24 / 10000) * 10000,
+          max: Math.ceil(maxMrr * 1.25 / 20000) * 20000,
           axisLabel: {
             color: PALETTE.muted,
             fontSize: 11,
@@ -2072,7 +2221,7 @@ table.data-table tbody tr.row-highlight {
         yAxis: {
           type: "category",
           data: labels,
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisTick: { show: false },
           axisLabel: { color: PALETTE.ink, fontSize: 11.5 }
         },
@@ -2082,11 +2231,11 @@ table.data-table tbody tr.row-highlight {
             type: "bar",
             stack: "mrr",
             barWidth: 18,
-            itemStyle: { color: PALETTE.blue, borderRadius: [0, 4, 4, 0] },
+            itemStyle: { color: PALETTE.navy, borderRadius: [0, 2, 2, 0] },
             label: {
               show: true,
               position: "right",
-              distance: 5,
+              distance: 6,
               color: PALETTE.ink,
               fontSize: 11,
               formatter: function (p) { return p.value == null ? "" : fmtMoneyK(p.value); }
@@ -2098,11 +2247,11 @@ table.data-table tbody tr.row-highlight {
             type: "bar",
             stack: "mrr",
             barWidth: 18,
-            itemStyle: { color: PALETTE.blueLight, borderRadius: [0, 4, 4, 0] },
+            itemStyle: { color: PALETTE.sand, borderRadius: [0, 2, 2, 0] },
             label: {
               show: true,
               position: "right",
-              distance: 5,
+              distance: 6,
               color: PALETTE.ink,
               fontSize: 11,
               formatter: function (p) { return p.value == null ? "" : fmtMoneyK(p.value); }
@@ -2143,35 +2292,36 @@ table.data-table tbody tr.row-highlight {
     });
 
     chart.setOption({
-      animationDuration: 300,
-      grid: { top: 52, bottom: 80, left: 76, right: 56 },
-      tooltip: {
+      animationDuration: 280,
+      textStyle: { fontFamily: CHART_FONT },
+      grid: { top: 54, bottom: 88, left: 80, right: 56 },
+      tooltip: makeTooltip({
         position: "top",
         formatter: function (p) {
           var r = p.data.raw;
           return (
-            "<strong>" + esc(r.contract_label) + " × " + esc(r.tenure_segment) + " 月</strong><br/>" +
+            "<strong>" + esc(r.contract_label) + " &times; " + esc(r.tenure_segment) + " 月</strong><br/>" +
             "客户数：" + fmtInt(r.customers) + (r.customers < 30 ? "（小样本）" : "") + "<br/>" +
             "流失人数：" + fmtInt(r.churned) + "<br/>" +
             "流失率：" + fmtPct(r.churn_rate, 1)
           );
         }
-      },
+      }),
       xAxis: {
         type: "category",
         data: xCats.map(function (t) { return t + " 月"; }),
-        axisLine: { lineStyle: { color: PALETTE.slateLight } },
+        axisLine: { lineStyle: { color: PALETTE.axisLine } },
         axisTick: { show: false },
         axisLabel: { color: PALETTE.ink, fontSize: 12 },
-        splitArea: { show: true }
+        splitArea: { show: true, areaStyle: { color: ["#FDFBF7", "#FAF7F1"] } }
       },
       yAxis: {
         type: "category",
         data: yCats,
-        axisLine: { lineStyle: { color: PALETTE.slateLight } },
+        axisLine: { lineStyle: { color: PALETTE.axisLine } },
         axisTick: { show: false },
-        axisLabel: { color: PALETTE.ink, fontSize: 12, fontWeight: 600 },
-        splitArea: { show: true }
+        axisLabel: { color: PALETTE.navy, fontSize: 12, fontWeight: 700 },
+        splitArea: { show: false }
       },
       visualMap: {
         min: 0,
@@ -2179,19 +2329,19 @@ table.data-table tbody tr.row-highlight {
         calculable: false,
         orient: "horizontal",
         left: "center",
-        bottom: 6,
-        itemWidth: 12,
-        itemHeight: 170,
+        bottom: 8,
+        itemWidth: 11,
+        itemHeight: 180,
         text: ["高流失", "低流失"],
-        textStyle: { color: PALETTE.muted, fontSize: 11 },
+        textStyle: { color: PALETTE.stone, fontSize: 11 },
         inRange: {
-          color: ["#EFF6FF", "#DBEAFE", "#FDE68A", "#F87171", "#B91C1C"]
+          color: ["#F7F4EE", "#EFE3C8", "#E0B287", "#C25968", "#881337"]
         }
       },
       series: [{
         type: "heatmap",
         data: points,
-        itemStyle: { borderColor: "#FFFFFF", borderWidth: 3, borderRadius: 4 },
+        itemStyle: { borderColor: "#FFFFFF", borderWidth: 3, borderRadius: 2 },
         label: {
           show: true,
           fontSize: 11.5,
@@ -2230,16 +2380,17 @@ table.data-table tbody tr.row-highlight {
       });
 
       chart.setOption({
-        animationDuration: 300,
-        grid: { top: 54, bottom: 70, left: 68, right: 64 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 58, bottom: 78, left: 74, right: 68 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
-          itemGap: 20,
-          textStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          itemGap: 22,
+          textStyle: { color: PALETTE.stone, fontSize: 11.5 },
           data: ["客户数", "流失率"]
         },
-        tooltip: {
+        tooltip: makeTooltip({
           trigger: "axis",
           formatter: function (ps) {
             var item = list[ps[0].dataIndex];
@@ -2250,11 +2401,11 @@ table.data-table tbody tr.row-highlight {
               "流失率：" + fmtPct(item.churn_rate, 1)
             );
           }
-        },
+        }),
         xAxis: {
           type: "category",
           data: list.map(function (d) { return d.count + " 项"; }),
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisLabel: { color: PALETTE.ink, fontSize: 11.5 }
         },
         yAxis: [
@@ -2262,7 +2413,7 @@ table.data-table tbody tr.row-highlight {
             type: "value",
             name: "客户数",
             nameGap: 14,
-            nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+            nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
             axisLabel: { color: PALETTE.muted, fontSize: 11 },
             splitLine: { lineStyle: { color: PALETTE.grid } }
           },
@@ -2272,7 +2423,7 @@ table.data-table tbody tr.row-highlight {
             nameGap: 14,
             min: 0,
             max: 60,
-            nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+            nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
             axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: "{value}%" },
             splitLine: { show: false }
           }
@@ -2282,7 +2433,7 @@ table.data-table tbody tr.row-highlight {
             name: "客户数",
             type: "bar",
             barWidth: 26,
-            itemStyle: { color: PALETTE.bluePale, borderColor: PALETTE.blueLight, borderWidth: 1, borderRadius: [4, 4, 0, 0] },
+            itemStyle: { color: PALETTE.sand, borderColor: "#C5BFB0", borderWidth: 1, borderRadius: [2, 2, 0, 0] },
             data: list.map(function (d) { return d.customers; })
           },
           {
@@ -2291,14 +2442,18 @@ table.data-table tbody tr.row-highlight {
             yAxisIndex: 1,
             symbol: "circle",
             symbolSize: 8,
-            lineStyle: { width: 2.5, color: PALETTE.blue },
-            itemStyle: { color: PALETTE.blue, borderColor: "#FFFFFF", borderWidth: 1.5 },
+            lineStyle: { width: 2.5, color: PALETTE.navy },
+            itemStyle: { color: PALETTE.navy, borderColor: "#FFFFFF", borderWidth: 1.5 },
             label: {
               show: true,
               position: "top",
-              distance: 6,
-              color: PALETTE.ink,
+              distance: 7,
+              color: PALETTE.navy,
+              fontWeight: 600,
               fontSize: 11,
+              backgroundColor: "rgba(255,255,255,0.88)",
+              padding: [1, 3],
+              borderRadius: 2,
               formatter: function (p) { return Number(p.value).toFixed(1) + "%"; }
             },
             data: list.map(function (d) { return Number((d.churn_rate * 100).toFixed(2)); })
@@ -2315,20 +2470,21 @@ table.data-table tbody tr.row-highlight {
         map[key].customers += r.customers;
         map[key].churned += r.churned;
       });
-      var colors = { "未开通": PALETTE.red, "已开通": PALETTE.blue, "无网络服务": PALETTE.amber };
+      var colors = { "未开通": PALETTE.burgundy, "已开通": PALETTE.navy, "无网络服务": PALETTE.gold };
 
       chart.setOption({
-        animationDuration: 300,
-        grid: { top: 54, bottom: 70, left: 68, right: 56 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 56, bottom: 78, left: 72, right: 56 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
-          itemGap: 18,
-          textStyle: { color: PALETTE.muted, fontSize: 11.5 }
+          itemGap: 20,
+          textStyle: { color: PALETTE.stone, fontSize: 11.5 }
         },
-        tooltip: {
+        tooltip: makeTooltip({
           trigger: "axis",
-          axisPointer: { type: "shadow" },
+          axisPointer: { type: "shadow", shadowStyle: { color: "rgba(30,58,95,0.05)" } },
           formatter: function (ps) {
             var net = ps[0].axisValue;
             var lines = ["<strong>" + esc(net) + "</strong>"];
@@ -2342,11 +2498,11 @@ table.data-table tbody tr.row-highlight {
             });
             return lines.join("<br/>");
           }
-        },
+        }),
         xAxis: {
           type: "category",
           data: nets,
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisLabel: { color: PALETTE.ink, fontSize: 12 }
         },
         yAxis: {
@@ -2355,7 +2511,7 @@ table.data-table tbody tr.row-highlight {
           nameGap: 14,
           min: 0,
           max: 60,
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
           axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: "{value}%" },
           splitLine: { lineStyle: { color: PALETTE.grid } }
         },
@@ -2364,7 +2520,7 @@ table.data-table tbody tr.row-highlight {
             name: sName,
             type: "bar",
             barMaxWidth: 34,
-            itemStyle: { color: colors[sName], borderRadius: [4, 4, 0, 0] },
+            itemStyle: { color: colors[sName], borderRadius: [2, 2, 0, 0] },
             label: {
               show: true,
               position: "top",
@@ -2389,9 +2545,9 @@ table.data-table tbody tr.row-highlight {
 
     var smooth = STATE.tenureMode === "smooth";
     var contracts = [
-      { key: "月付", color: PALETTE.red },
-      { key: "一年", color: PALETTE.blue },
-      { key: "两年", color: PALETTE.green }
+      { key: "月付", color: PALETTE.burgundy },
+      { key: "一年", color: PALETTE.navy },
+      { key: "两年", color: PALETTE.pine }
     ];
     var months = [];
     for (var m = 1; m <= 72; m++) months.push(m);
@@ -2427,22 +2583,23 @@ table.data-table tbody tr.row-highlight {
         smooth: smooth ? 0.25 : false,
         showSymbol: !smooth,
         symbolSize: 5,
-        lineStyle: { width: 2.2, color: c.color },
+        lineStyle: { width: 2.3, color: c.color },
         itemStyle: { color: c.color },
         data: vals
       };
     });
 
     chart.setOption({
-      animationDuration: 300,
-      grid: { top: 52, bottom: 72, left: 68, right: 56 },
+      animationDuration: 280,
+      textStyle: { fontFamily: CHART_FONT },
+      grid: { top: 54, bottom: 88, left: 72, right: 56 },
       legend: {
-        bottom: 4,
+        bottom: 6,
         left: "center",
-        itemGap: 20,
-        textStyle: { color: PALETTE.muted, fontSize: 11.5 }
+        itemGap: 24,
+        textStyle: { color: PALETTE.stone, fontSize: 11.5 }
       },
-      tooltip: {
+      tooltip: makeTooltip({
         trigger: "axis",
         formatter: function (ps) {
           var month = ps[0].axisValue;
@@ -2455,14 +2612,14 @@ table.data-table tbody tr.row-highlight {
           });
           return out.join("<br/>");
         }
-      },
+      }),
       xAxis: {
         type: "category",
         data: months,
         name: "在网月数",
         nameLocation: "middle",
-        nameGap: 24,
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+        nameGap: 26,
+        nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
         axisLabel: {
           color: PALETTE.muted,
           fontSize: 11,
@@ -2471,7 +2628,7 @@ table.data-table tbody tr.row-highlight {
             return n === 1 || n % 12 === 0;
           }
         },
-        axisLine: { lineStyle: { color: PALETTE.slateLight } }
+        axisLine: { lineStyle: { color: PALETTE.axisLine } }
       },
       yAxis: {
         type: "value",
@@ -2479,7 +2636,7 @@ table.data-table tbody tr.row-highlight {
         nameGap: 14,
         min: 0,
         max: 70,
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+        nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
         axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: "{value}%" },
         splitLine: { lineStyle: { color: PALETTE.grid } }
       },
@@ -2487,14 +2644,14 @@ table.data-table tbody tr.row-highlight {
     }, true);
   }
 
-  /* ==================== VIEW 3: 敞口帕累托与价值风险矩阵 ==================== */
+  /* ==================== CHAPTER 03: 敞口帕累托与价值风险矩阵 ==================== */
   function initParetoControls() {
     var sel = document.getElementById("pareto-dim-select");
     var dims = [];
     DATA.segment_churn.forEach(function (r) {
       if (dims.indexOf(r.dimension) === -1) dims.push(r.dimension);
     });
-    var opts = ['<option value="__MAIN__">合同 × 在网分段（主口径）</option>'];
+    var opts = ['<option value="__MAIN__">合同 &times; 在网分段（主口径）</option>'];
     dims.forEach(function (d) {
       opts.push('<option value="' + esc(d) + '">按单维度：' + esc(d) + "</option>");
     });
@@ -2538,25 +2695,23 @@ table.data-table tbody tr.row-highlight {
       fmtPct(s.training_churn_rate, 1) + "）切分价值 × 风险四象限，定位核心月费敞口。";
 
     var order = [
-      { name: "高价值高风险", tone: "red" },
-      { name: "低价值高风险", tone: "amber" },
-      { name: "高价值低风险", tone: "blue" },
-      { name: "低价值低风险", tone: "green" }
+      { name: "高价值高风险", tone: "burgundy" },
+      { name: "低价值高风险", tone: "gold" },
+      { name: "高价值低风险", tone: "" },
+      { name: "低价值低风险", tone: "pine" }
     ];
     var map = {};
     DATA.value_risk_matrix.forEach(function (q) { map[q.quadrant] = q; });
 
-    document.getElementById("quadrant-kpis").innerHTML = order.map(function (o) {
+    document.getElementById("quadrant-kpis").innerHTML = renderStripCells(order.map(function (o) {
       var q = map[o.name];
-      return (
-        '<div class="kpi-card tone-' + o.tone + '">' +
-        '<div class="kpi-label">' + esc(o.name) + "</div>" +
-        '<div class="kpi-value">' + fmtInt(q.customers) + " 人</div>" +
-        '<div class="kpi-note">流失率 ' + fmtPct(q.churn_rate, 1) + " · 敞口 " + fmtMoney(q.churned_mrr, 0) +
-        " · 在网 " + fmtInt(q.active_customers) + " 人</div>" +
-        "</div>"
-      );
-    }).join("");
+      return {
+        label: o.name,
+        value: fmtInt(q.customers) + " 人",
+        note: "流失率 " + fmtPct(q.churn_rate, 1) + " &middot; 敞口 " + fmtMoney(q.churned_mrr, 0) + " &middot; 在网 " + fmtInt(q.active_customers),
+        tone: o.tone
+      };
+    }));
   }
 
   function renderParetoChartAndTable() {
@@ -2585,18 +2740,19 @@ table.data-table tbody tr.row-highlight {
     if (chart) {
       var names = rows.map(function (r) { return r.segment_name; });
       chart.setOption({
-        animationDuration: 300,
-        grid: { top: 54, bottom: 96, left: 74, right: 64 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 58, bottom: 112, left: 76, right: 70 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
-          itemGap: 18,
-          textStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          itemGap: 20,
+          textStyle: { color: PALETTE.stone, fontSize: 11.5 },
           data: ["前 80% 核心敞口", "长尾分群", "累计占比"]
         },
-        tooltip: {
+        tooltip: makeTooltip({
           trigger: "axis",
-          axisPointer: { type: "cross" },
+          axisPointer: { type: "cross", lineStyle: { color: PALETTE.axisLine } },
           formatter: function (ps) {
             var r = rows[ps[0].dataIndex];
             return (
@@ -2607,11 +2763,11 @@ table.data-table tbody tr.row-highlight {
               "累计敞口占比：" + fmtPct(r.cumulative_share, 1)
             );
           }
-        },
+        }),
         xAxis: {
           type: "category",
           data: names,
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisLabel: { color: PALETTE.ink, fontSize: 10.5, rotate: 28, interval: 0 }
         },
         yAxis: [
@@ -2619,7 +2775,7 @@ table.data-table tbody tr.row-highlight {
             type: "value",
             name: "月费敞口 (USD)",
             nameGap: 14,
-            nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+            nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
             axisLabel: {
               color: PALETTE.muted,
               fontSize: 11,
@@ -2633,7 +2789,7 @@ table.data-table tbody tr.row-highlight {
             nameGap: 14,
             min: 0,
             max: 100,
-            nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+            nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
             axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: "{value}%" },
             splitLine: { show: false }
           }
@@ -2644,7 +2800,7 @@ table.data-table tbody tr.row-highlight {
             type: "bar",
             stack: "exp",
             barMaxWidth: 28,
-            itemStyle: { color: PALETTE.blue, borderRadius: [3, 3, 0, 0] },
+            itemStyle: { color: PALETTE.navy, borderRadius: [2, 2, 0, 0] },
             data: barMain
           },
           {
@@ -2652,7 +2808,7 @@ table.data-table tbody tr.row-highlight {
             type: "bar",
             stack: "exp",
             barMaxWidth: 28,
-            itemStyle: { color: PALETTE.slateLight, borderRadius: [3, 3, 0, 0] },
+            itemStyle: { color: PALETTE.sand, borderRadius: [2, 2, 0, 0] },
             data: barTail
           },
           {
@@ -2661,14 +2817,14 @@ table.data-table tbody tr.row-highlight {
             yAxisIndex: 1,
             symbol: "circle",
             symbolSize: 6,
-            lineStyle: { width: 2.3, color: PALETTE.red },
-            itemStyle: { color: PALETTE.red },
+            lineStyle: { width: 2.3, color: PALETTE.burgundy },
+            itemStyle: { color: PALETTE.burgundy },
             data: rows.map(function (r) { return Number((r.cumulative_share * 100).toFixed(2)); }),
             markLine: {
               silent: true,
               symbol: "none",
-              lineStyle: { color: PALETTE.muted, type: "dashed", width: 1.3 },
-              label: { position: "insideEndTop", formatter: "80%", color: PALETTE.muted, fontSize: 11 },
+              lineStyle: { color: PALETTE.stone, type: "dashed", width: 1.3 },
+              label: { position: "insideEndTop", formatter: "80%", color: PALETTE.stone, fontSize: 11 },
               data: [{ yAxis: 80 }]
             }
           }
@@ -2692,10 +2848,10 @@ table.data-table tbody tr.row-highlight {
     if (!chart) return;
 
     var colors = {
-      "高价值高风险": PALETTE.red,
-      "低价值高风险": PALETTE.amber,
-      "高价值低风险": PALETTE.blue,
-      "低价值低风险": PALETTE.green
+      "高价值高风险": PALETTE.burgundy,
+      "低价值高风险": PALETTE.gold,
+      "高价值低风险": PALETTE.navy,
+      "低价值低风险": PALETTE.pine
     };
     var order = ["高价值高风险", "低价值高风险", "高价值低风险", "低价值低风险"];
     var qMap = {};
@@ -2710,11 +2866,11 @@ table.data-table tbody tr.row-highlight {
           name: name,
           type: "scatter",
           symbolSize: size,
-          itemStyle: { color: colors[name], opacity: 0.86, borderColor: "#FFFFFF", borderWidth: 2 },
+          itemStyle: { color: colors[name], opacity: 0.88, borderColor: "#FFFFFF", borderWidth: 2 },
           label: {
             show: true,
             position: "top",
-            distance: 8,
+            distance: 9,
             color: PALETTE.ink,
             fontWeight: 600,
             fontSize: 11.5,
@@ -2727,15 +2883,15 @@ table.data-table tbody tr.row-highlight {
           sObj.markLine = {
             silent: true,
             symbol: "none",
-            lineStyle: { color: "#94A3B8", type: "dashed", width: 1.3 },
+            lineStyle: { color: "#A8A29E", type: "dashed", width: 1.3 },
             data: [
               {
                 xAxis: medFee,
-                label: { position: "end", distance: 6, formatter: "月费中位数 $" + medFee.toFixed(1), color: PALETTE.muted, fontSize: 10.5 }
+                label: { position: "end", distance: 8, formatter: "月费中位数 $" + medFee.toFixed(1), color: PALETTE.stone, fontSize: 11 }
               },
               {
                 yAxis: Number(baseRate.toFixed(2)),
-                label: { position: "insideEndTop", formatter: "基线 " + baseRate.toFixed(1) + "%", color: PALETTE.muted, fontSize: 10.5 }
+                label: { position: "insideEndTop", distance: 4, formatter: "基线 " + baseRate.toFixed(1) + "%", color: PALETTE.stone, fontSize: 10.5 }
               }
             ]
           };
@@ -2743,16 +2899,18 @@ table.data-table tbody tr.row-highlight {
         return sObj;
       });
 
+      /* grid.bottom = 110, xAxis.nameGap = 30, legend.bottom = 6 => >= 44px separation */
       chart.setOption({
-        animationDuration: 300,
-        grid: { top: 52, bottom: 92, left: 66, right: 32 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 56, bottom: 110, left: 72, right: 38 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
           itemGap: 14,
-          textStyle: { color: PALETTE.muted, fontSize: 11 }
+          textStyle: { color: PALETTE.stone, fontSize: 11 }
         },
-        tooltip: {
+        tooltip: makeTooltip({
           trigger: "item",
           formatter: function (p) {
             var q = p.data.raw;
@@ -2764,25 +2922,25 @@ table.data-table tbody tr.row-highlight {
               "流失月费敞口：" + fmtMoney(q.churned_mrr, 2)
             );
           }
-        },
+        }),
         xAxis: {
           type: "value",
           min: 20,
-          max: 112,
+          max: 120,
           name: "分群平均月费 (USD)",
           nameLocation: "middle",
-          nameGap: 28,
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          nameGap: 30,
+          nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
           axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: "${value}" },
           splitLine: { lineStyle: { color: PALETTE.grid } }
         },
         yAxis: {
           type: "value",
           min: 0,
-          max: 72,
+          max: 80,
           name: "流失率",
           nameGap: 14,
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
           axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: "{value}%" },
           splitLine: { lineStyle: { color: PALETTE.grid } }
         },
@@ -2791,19 +2949,20 @@ table.data-table tbody tr.row-highlight {
     } else {
       var list = order.map(function (n) { return qMap[n]; });
       chart.setOption({
-        animationDuration: 300,
-        grid: { top: 52, bottom: 72, left: 68, right: 68 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 58, bottom: 82, left: 72, right: 72 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
-          itemGap: 16,
-          textStyle: { color: PALETTE.muted, fontSize: 11.5 }
+          itemGap: 18,
+          textStyle: { color: PALETTE.stone, fontSize: 11.5 }
         },
-        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+        tooltip: makeTooltip({ trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(30,58,95,0.05)" } } }),
         xAxis: {
           type: "category",
           data: order,
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisLabel: { color: PALETTE.ink, fontSize: 11 }
         },
         yAxis: [
@@ -2811,7 +2970,7 @@ table.data-table tbody tr.row-highlight {
             type: "value",
             name: "人数",
             nameGap: 14,
-            nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+            nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
             axisLabel: { color: PALETTE.muted, fontSize: 11 },
             splitLine: { lineStyle: { color: PALETTE.grid } }
           },
@@ -2819,7 +2978,7 @@ table.data-table tbody tr.row-highlight {
             type: "value",
             name: "月费敞口 (USD)",
             nameGap: 14,
-            nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+            nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
             axisLabel: { color: PALETTE.muted, fontSize: 11, formatter: function (v) { return "$" + (v / 1000).toFixed(0) + "k"; } },
             splitLine: { show: false }
           }
@@ -2829,14 +2988,14 @@ table.data-table tbody tr.row-highlight {
             name: "历史客户数",
             type: "bar",
             barMaxWidth: 20,
-            itemStyle: { color: PALETTE.blueLight, borderRadius: [3, 3, 0, 0] },
+            itemStyle: { color: PALETTE.sand, borderRadius: [2, 2, 0, 0] },
             data: list.map(function (q) { return q.customers; })
           },
           {
             name: "在网可触达",
             type: "bar",
             barMaxWidth: 20,
-            itemStyle: { color: PALETTE.green, borderRadius: [3, 3, 0, 0] },
+            itemStyle: { color: PALETTE.pine, borderRadius: [2, 2, 0, 0] },
             data: list.map(function (q) { return q.active_customers; })
           },
           {
@@ -2845,8 +3004,8 @@ table.data-table tbody tr.row-highlight {
             yAxisIndex: 1,
             symbol: "circle",
             symbolSize: 8,
-            lineStyle: { width: 2.4, color: PALETTE.red },
-            itemStyle: { color: PALETTE.red },
+            lineStyle: { width: 2.4, color: PALETTE.burgundy },
+            itemStyle: { color: PALETTE.burgundy },
             data: list.map(function (q) { return Number(q.churned_mrr.toFixed(2)); })
           }
         ]
@@ -2871,7 +3030,7 @@ table.data-table tbody tr.row-highlight {
             '<td class="num">' + fmtInt(r.churned) + "</td>" +
             '<td class="num">' + fmtMoney(r.churned_mrr, 2) + "</td>" +
             '<td class="num">' + fmtPct(r.exposure_share, 1) + "</td>" +
-            '<td class="num"><span class="bar-cell"><span class="mini-bar"><span class="mini-bar-fill" style="width:' + w + '%;background:' + PALETTE.blue + ';"></span></span>' + fmtPct(r.cumulative_share, 1) + "</span></td>" +
+            '<td class="num"><span class="bar-cell"><span class="mini-bar"><span class="mini-bar-fill" style="width:' + w + '%;background:' + PALETTE.navy + ';"></span></span>' + fmtPct(r.cumulative_share, 1) + "</span></td>" +
             "</tr>"
           );
         }).join("") +
@@ -2903,7 +3062,7 @@ table.data-table tbody tr.row-highlight {
     }
   }
 
-  /* ==================== VIEW 4: 挽留排序、收益与 A/B 规划 ==================== */
+  /* ==================== CHAPTER 04: 挽留排序、收益与 A/B 规划 ==================== */
   function uniqueSorted(arr) {
     var seen = {};
     var out = [];
@@ -2987,11 +3146,11 @@ table.data-table tbody tr.row-highlight {
 
     var caps = uniqueSorted(DATA.campaign_capacity.map(function (r) { return r.capacity; }));
     var methods = [
-      { name: "逻辑回归概率", color: PALETTE.blue, type: "solid" },
-      { name: "期望挽回月费", color: PALETTE.green, type: "solid" },
-      { name: "分组规则", color: PALETTE.amber, type: "solid" },
-      { name: "在网不超过12个月", color: PALETTE.purple, type: "dashed" },
-      { name: "随机选择期望", color: PALETTE.slate, type: "dotted" }
+      { name: "逻辑回归概率", color: PALETTE.navy, type: "solid" },
+      { name: "期望挽回月费", color: PALETTE.pine, type: "solid" },
+      { name: "分组规则", color: PALETTE.gold, type: "solid" },
+      { name: "在网不超过12个月", color: PALETTE.burgundy, type: "dashed" },
+      { name: "随机选择期望", color: PALETTE.muted, type: "dotted" }
     ];
     var metric = STATE.strategyMetric;
     var metaMap = {
@@ -3024,15 +3183,16 @@ table.data-table tbody tr.row-highlight {
     });
 
     chart.setOption({
-      animationDuration: 300,
-      grid: { top: 52, bottom: 78, left: 74, right: 56 },
+      animationDuration: 280,
+      textStyle: { fontFamily: CHART_FONT },
+      grid: { top: 56, bottom: 94, left: 78, right: 56 },
       legend: {
-        bottom: 4,
+        bottom: 6,
         left: "center",
-        itemGap: 14,
-        textStyle: { color: PALETTE.muted, fontSize: 11.5 }
+        itemGap: 20,
+        textStyle: { color: PALETTE.stone, fontSize: 11.5 }
       },
-      tooltip: {
+      tooltip: makeTooltip({
         trigger: "axis",
         formatter: function (ps) {
           var cap = caps[ps[0].dataIndex];
@@ -3047,22 +3207,22 @@ table.data-table tbody tr.row-highlight {
           });
           return lines.join("<br/>");
         }
-      },
+      }),
       xAxis: {
         type: "category",
         data: caps.map(function (c) { return fmtPct(c, 0); }),
         name: "外呼触达容量",
         nameLocation: "middle",
-        nameGap: 24,
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
-        axisLine: { lineStyle: { color: PALETTE.slateLight } },
+        nameGap: 26,
+        nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
+        axisLine: { lineStyle: { color: PALETTE.axisLine } },
         axisLabel: { color: PALETTE.ink, fontSize: 12 }
       },
       yAxis: {
         type: "value",
         name: cfg.yName,
         nameGap: 14,
-        nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+        nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
         axisLabel: {
           color: PALETTE.muted,
           fontSize: 11,
@@ -3085,16 +3245,18 @@ table.data-table tbody tr.row-highlight {
       .sort(function (a, b) { return order.indexOf(a.method) - order.indexOf(b.method); });
 
     document.getElementById("table-strategy").innerHTML =
-      "<thead><tr><th>排序策略</th><th class=\"num\">命中率</th><th class=\"num\">召回率</th><th class=\"num\">Lift</th><th class=\"num\">覆盖流失月费</th><th class=\"num\">ROC-AUC</th><th class=\"num\">PR-AUC</th></tr></thead>" +
+      "<thead><tr><th>排序策略</th><th class=\"num\">触达人数</th><th class=\"num\">命中人数</th><th class=\"num\">命中率</th><th class=\"num\">召回率</th><th class=\"num\">Lift</th><th class=\"num\">覆盖流失月费（占比）</th><th class=\"num\">ROC-AUC</th><th class=\"num\">PR-AUC</th></tr></thead>" +
       "<tbody>" +
-      rows.map(function (r) {
+      rows.map(function (r, idx) {
         return (
-          "<tr>" +
+          '<tr class="' + (idx === 0 ? "row-highlight" : "") + '">' +
           "<td><strong>" + esc(r.method) + "</strong></td>" +
+          '<td class="num">' + fmtInt(r.selected) + "</td>" +
+          '<td class="num">' + r.hits.toFixed(1) + "</td>" +
           '<td class="num">' + fmtPct(r.hit_rate, 1) + "</td>" +
           '<td class="num">' + fmtPct(r.recall, 1) + "</td>" +
-          '<td class="num">' + r.lift.toFixed(2) + "×</td>" +
-          '<td class="num">' + fmtMoney(r.covered_churn_mrr, 0) + " (" + fmtPct(r.covered_churn_mrr_share, 1) + ")</td>" +
+          '<td class="num">' + r.lift.toFixed(2) + "&times;</td>" +
+          '<td class="num">' + fmtMoney(r.covered_churn_mrr, 0) + "（" + fmtPct(r.covered_churn_mrr_share, 1) + "）</td>" +
           '<td class="num">' + r.roc_auc.toFixed(3) + "</td>" +
           '<td class="num">' + r.pr_auc.toFixed(3) + "</td>" +
           "</tr>"
@@ -3119,20 +3281,20 @@ table.data-table tbody tr.row-highlight {
     if (!cur) return;
 
     var invest = cur.selected * cur.contact_cost;
-    var netTone = cur.net_value >= 0 ? "green" : "red";
-    var refTone = cur.reference_net_value >= 0 ? "green" : "red";
+    var netTone = cur.net_value >= 0 ? "pine" : "burgundy";
+    var refTone = cur.reference_net_value >= 0 ? "pine" : "burgundy";
     var kpis = [
       {
         label: "预计留存人数",
         value: cur.expected_retained.toFixed(1) + " 人",
-        note: "留出集触达 " + fmtInt(cur.selected) + " 人 · 总成本 " + fmtMoney(invest, 0),
-        tone: "blue"
+        note: "留出集触达 " + fmtInt(cur.selected) + " 人 &middot; 总成本 " + fmtMoney(invest, 0),
+        tone: ""
       },
       {
         label: "主口径毛收益（训练集 ARPU）",
         value: fmtMoney(cur.expected_value, 0),
-        note: "按训练集 ARPU " + fmtMoney(DATA.summary.training_arpu, 2) + " × " + cur.retain_months + " 月",
-        tone: "blue"
+        note: "按训练集 ARPU " + fmtMoney(DATA.summary.training_arpu, 2) + " &times; " + cur.retain_months + " 月",
+        tone: ""
       },
       {
         label: "主口径净收益 / ROI",
@@ -3143,19 +3305,11 @@ table.data-table tbody tr.row-highlight {
       {
         label: "参考净收益（命中均月费）",
         value: fmtMoney(cur.reference_net_value, 0),
-        note: "命中均月费 " + fmtMoney(cur.hit_avg_monthly_charge, 2) + ' · 参考 ROI <strong class="' + refTone + '">' + fmtPct(cur.reference_roi, 1) + "</strong>",
+        note: "命中均月费 " + fmtMoney(cur.hit_avg_monthly_charge, 2) + ' &middot; 参考 ROI <strong class="' + refTone + '">' + fmtPct(cur.reference_roi, 1) + "</strong>",
         tone: refTone
       }
     ];
-    document.getElementById("scenario-kpis").innerHTML = kpis.map(function (c) {
-      return (
-        '<div class="kpi-card tone-' + c.tone + '">' +
-        '<div class="kpi-label">' + esc(c.label) + "</div>" +
-        '<div class="kpi-value">' + c.value + "</div>" +
-        '<div class="kpi-note">' + c.note + "</div>" +
-        "</div>"
-      );
-    }).join("");
+    document.getElementById("scenario-kpis").innerHTML = renderStripCells(kpis);
 
     var slice = DATA.campaign_scenarios.filter(function (r) {
       return Math.abs(r.capacity - STATE.scenCap) < 1e-6 && r.retain_months === STATE.scenMonths;
@@ -3183,34 +3337,35 @@ table.data-table tbody tr.row-highlight {
       });
 
       chart.setOption({
-        animationDuration: 280,
-        grid: { top: 52, bottom: 80, left: 68, right: 56 },
-        tooltip: {
+        animationDuration: 260,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 54, bottom: 96, left: 72, right: 48 },
+        tooltip: makeTooltip({
           position: "top",
           formatter: function (p) {
             var r = p.data.raw;
             return (
-              "<strong>成本 " + fmtMoney(r.contact_cost, 0) + " × 成功率 " + fmtPct(r.success_rate, 0) + "</strong><br/>" +
+              "<strong>成本 " + fmtMoney(r.contact_cost, 0) + " &times; 成功率 " + fmtPct(r.success_rate, 0) + "</strong><br/>" +
               "预计留存：" + r.expected_retained.toFixed(1) + " 人<br/>" +
               "主口径净收益：" + fmtMoney(r.net_value, 0) + "（ROI " + fmtPct(r.roi, 1) + "）<br/>" +
               "参考净收益：" + fmtMoney(r.reference_net_value, 0) + "（参考 ROI " + fmtPct(r.reference_roi, 1) + "）"
             );
           }
-        },
+        }),
         xAxis: {
           type: "category",
           data: costs.map(function (c) { return fmtMoney(c, 0); }),
           name: "单次触达成本",
           nameLocation: "middle",
-          nameGap: 24,
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11 },
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          nameGap: 26,
+          nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisLabel: { color: PALETTE.ink, fontSize: 11.5 }
         },
         yAxis: {
           type: "category",
           data: rates.map(function (rt) { return fmtPct(rt, 0); }),
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisLabel: { color: PALETTE.ink, fontSize: 11.5 }
         },
         visualMap: {
@@ -3218,24 +3373,24 @@ table.data-table tbody tr.row-highlight {
           max: Math.ceil(maxNet),
           orient: "horizontal",
           left: "center",
-          bottom: 4,
-          itemWidth: 12,
+          bottom: 6,
+          itemWidth: 11,
           itemHeight: 150,
           text: ["高净收益", "低/负收益"],
-          textStyle: { color: PALETTE.muted, fontSize: 11 },
+          textStyle: { color: PALETTE.stone, fontSize: 11 },
           inRange: {
             color: minNet < 0
-              ? ["#DC2626", "#FCA5A5", "#F8FAFC", "#6EE7B7", "#059669"]
-              : ["#ECFDF5", "#A7F3D0", "#34D399", "#059669"]
+              ? ["#9F1239", "#E5B4C0", "#FAF8F4", "#89BBAE", "#1B6B56"]
+              : ["#EDF5F2", "#B5D9CE", "#5E9F8D", "#1B6B56"]
           }
         },
         series: [{
           type: "heatmap",
           data: pts,
-          itemStyle: { borderColor: "#FFFFFF", borderWidth: 3, borderRadius: 4 },
+          itemStyle: { borderColor: "#FFFFFF", borderWidth: 3, borderRadius: 2 },
           label: {
             show: true,
-            fontSize: 11.5,
+            fontSize: 11,
             fontWeight: 600,
             formatter: function (p) { return fmtMoney(p.value[2], 0); }
           }
@@ -3303,40 +3458,32 @@ table.data-table tbody tr.row-highlight {
         label: "在网每组可用上限",
         value: fmtInt(capPerGroup) + " 人",
         note: poolName + "总计 " + fmtInt(poolTotal) + " 人（1:1 分组）",
-        tone: "blue"
+        tone: ""
       },
       {
         label: "检测 5pp 需每组",
         value: n5 ? fmtInt(n5) + " 人" : "—",
         note: n5 && n5 <= capPerGroup
-          ? '<strong class="green">样本充足</strong>（余量 ' + fmtInt(capPerGroup - n5) + "）"
-          : '<strong class="red">样本不足</strong>（缺口 ' + fmtInt((n5 || 0) - capPerGroup) + "）",
-        tone: n5 && n5 <= capPerGroup ? "green" : "red"
+          ? '<strong class="pine">样本充足</strong>（余量 ' + fmtInt(capPerGroup - n5) + "）"
+          : '<strong class="burgundy">样本不足</strong>（缺口 ' + fmtInt((n5 || 0) - capPerGroup) + "）",
+        tone: n5 && n5 <= capPerGroup ? "pine" : "burgundy"
       },
       {
         label: "检测 8pp 需每组",
         value: n8 ? fmtInt(n8) + " 人" : "—",
         note: n8 && n8 <= capPerGroup
-          ? '<strong class="green">样本充足</strong>（余量 ' + fmtInt(capPerGroup - n8) + "）"
-          : '<strong class="red">样本不足</strong>（缺口 ' + fmtInt((n8 || 0) - capPerGroup) + "）",
-        tone: n8 && n8 <= capPerGroup ? "green" : "red"
+          ? '<strong class="pine">样本充足</strong>（余量 ' + fmtInt(capPerGroup - n8) + "）"
+          : '<strong class="burgundy">样本不足</strong>（缺口 ' + fmtInt((n8 || 0) - capPerGroup) + "）",
+        tone: n8 && n8 <= capPerGroup ? "pine" : "burgundy"
       },
       {
         label: "历史对比基线",
         value: fmtPct(baseline, 1),
         note: "高危历史 " + fmtInt(s.historical_customers) + " 人（" + fmtInt(s.historical_per_group) + "/组）",
-        tone: "amber"
+        tone: "gold"
       }
     ];
-    document.getElementById("ab-kpis").innerHTML = kpis.map(function (c) {
-      return (
-        '<div class="kpi-card tone-' + c.tone + '">' +
-        '<div class="kpi-label">' + esc(c.label) + "</div>" +
-        '<div class="kpi-value">' + c.value + "</div>" +
-        '<div class="kpi-note">' + c.note + "</div>" +
-        "</div>"
-      );
-    }).join("");
+    document.getElementById("ab-kpis").innerHTML = renderStripCells(kpis);
 
     var mdes = [];
     var reqs = [];
@@ -3357,15 +3504,16 @@ table.data-table tbody tr.row-highlight {
     var chart = getChart("chart-mde");
     if (chart) {
       chart.setOption({
-        animationDuration: 300,
-        grid: { top: 52, bottom: 88, left: 74, right: 48 },
+        animationDuration: 280,
+        textStyle: { fontFamily: CHART_FONT },
+        grid: { top: 54, bottom: 96, left: 78, right: 48 },
         legend: {
-          bottom: 4,
+          bottom: 6,
           left: "center",
-          textStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          textStyle: { color: PALETTE.stone, fontSize: 11.5 },
           data: ["每组所需样本量"]
         },
-        tooltip: {
+        tooltip: makeTooltip({
           trigger: "axis",
           formatter: function (ps) {
             var p = ps[0];
@@ -3378,22 +3526,22 @@ table.data-table tbody tr.row-highlight {
               "可行性：" + status
             );
           }
-        },
+        }),
         xAxis: {
           type: "category",
           data: mdes,
           name: "最小可检测效应 MDE（百分点）",
           nameLocation: "middle",
-          nameGap: 30,
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
-          axisLine: { lineStyle: { color: PALETTE.slateLight } },
+          nameGap: 28,
+          nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
+          axisLine: { lineStyle: { color: PALETTE.axisLine } },
           axisLabel: { color: PALETTE.ink, fontSize: 11.5, formatter: "{value}pp" }
         },
         yAxis: {
           type: "value",
           name: "每组所需人数",
           nameGap: 14,
-          nameTextStyle: { color: PALETTE.muted, fontSize: 11.5 },
+          nameTextStyle: { color: PALETTE.stone, fontSize: 11.5 },
           axisLabel: { color: PALETTE.muted, fontSize: 11 },
           splitLine: { lineStyle: { color: PALETTE.grid } }
         },
@@ -3403,19 +3551,21 @@ table.data-table tbody tr.row-highlight {
           smooth: 0.2,
           symbol: "circle",
           symbolSize: 6,
-          lineStyle: { width: 2.5, color: PALETTE.blue },
-          itemStyle: { color: PALETTE.blue },
-          areaStyle: { color: "rgba(37, 99, 235, 0.08)" },
+          lineStyle: { width: 2.5, color: PALETTE.navy },
+          itemStyle: { color: PALETTE.navy },
+          areaStyle: { color: "rgba(30, 58, 95, 0.08)" },
           data: reqs,
           markLine: {
             silent: true,
             symbol: "none",
-            lineStyle: { color: PALETTE.red, type: "dashed", width: 1.6 },
+            lineStyle: { color: PALETTE.burgundy, type: "dashed", width: 1.6 },
             label: {
               position: "insideEndTop",
+              distance: 6,
               formatter: poolName + "上限 " + fmtInt(capPerGroup) + " 人/组",
-              color: PALETTE.red,
-              fontSize: 11
+              color: PALETTE.burgundy,
+              fontSize: 11,
+              fontWeight: 600
             },
             data: [{ yAxis: capPerGroup }]
           }
@@ -3428,18 +3578,18 @@ table.data-table tbody tr.row-highlight {
       fmtInt(s.eligible_customers) + " 人）";
 
     document.getElementById("table-ab-balance").innerHTML =
-      "<thead><tr><th>协变量</th><th>检验方法</th><th class=\"num\">SMD</th><th class=\"num\">p 值</th><th class=\"num\">均衡结论</th></tr></thead>" +
+      "<thead><tr><th>协变量</th><th>检验方法</th><th class=\"num\">SMD（标准化均值差）</th><th class=\"num\">p 值</th><th class=\"num\">均衡结论</th></tr></thead>" +
       "<tbody>" +
       DATA.ab_balance.map(function (r) {
-        var status = '<span class="badge badge-slate">常量分层（不适用）</span>';
+        var status = '<span class="badge badge-stone">常量分层（不适用）</span>';
         if (r.smd != null) {
           status = Math.abs(r.smd) < 0.1
-            ? '<span class="badge badge-green">均衡通过</span>'
-            : '<span class="badge badge-red">存在偏移</span>';
+            ? '<span class="badge badge-pine">均衡通过</span>'
+            : '<span class="badge badge-burgundy">存在偏移</span>';
         } else if (r.p_value != null) {
           status = r.p_value >= 0.05
-            ? '<span class="badge badge-green">分布一致</span>'
-            : '<span class="badge badge-red">分布差异</span>';
+            ? '<span class="badge badge-pine">分布一致</span>'
+            : '<span class="badge badge-burgundy">分布差异</span>';
         }
         return (
           "<tr>" +
