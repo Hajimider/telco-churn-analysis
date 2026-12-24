@@ -1,0 +1,271 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "p2_or",
+  "position": {
+    "x": 972,
+    "y": 864,
+    "z": 13,
+    "height": 184,
+    "width": 916,
+    "tabOrder": 13
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "driver_odds_ratios"
+                    }
+                  },
+                  "Property": "feature"
+                }
+              },
+              "queryRef": "driver_odds_ratios.feature",
+              "nativeQueryRef": "feature"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "driver_odds_ratios"
+                        }
+                      },
+                      "Property": "coefficient"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Avg(driver_odds_ratios.coefficient)",
+              "nativeQueryRef": "coefficient"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "driver_odds_ratios"
+                        }
+                      },
+                      "Property": "odds_ratio"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Avg(driver_odds_ratios.odds_ratio)",
+              "nativeQueryRef": "odds_ratio"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "driver_odds_ratios"
+                        }
+                      },
+                      "Property": "ci_low"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Avg(driver_odds_ratios.ci_low)",
+              "nativeQueryRef": "ci_low"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "driver_odds_ratios"
+                        }
+                      },
+                      "Property": "ci_high"
+                    }
+                  },
+                  "Function": 1
+                }
+              },
+              "queryRef": "Avg(driver_odds_ratios.ci_high)",
+              "nativeQueryRef": "ci_high"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "driver_odds_ratios"
+                        }
+                      },
+                      "Property": "p_value"
+                    }
+                  },
+                  "Function": 3
+                }
+              },
+              "queryRef": "Min(driver_odds_ratios.p_value)",
+              "nativeQueryRef": "p_value"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "driver_odds_ratios"
+                      }
+                    },
+                    "Property": "odds_ratio"
+                  }
+                },
+                "Function": 1
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'去共线逻辑回归 Odds Ratio 驱动因子（80% 训练集，按 OR 降序）'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "13D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#1F2933'"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E2DDD5'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "6D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
