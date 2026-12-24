@@ -1478,6 +1478,8 @@ table.data-table tbody tr.row-highlight td {
     pineSoft: "#89BBAE",
     gold: "#B45309",
     goldSoft: "#DDB68C",
+    steel: "#4E79A7",
+    steelLight: "#5B88B8",
     sand: "#D6D1C4",
     stone: "#57534E",
     muted: "#8C857B",
@@ -1800,7 +1802,7 @@ table.data-table tbody tr.row-highlight td {
       return {
         value: val,
         itemStyle: {
-          color: rankFromTop < 3 ? PALETTE.navy : PALETTE.sand,
+          color: rankFromTop < 3 ? PALETTE.navy : PALETTE.steel,
           borderRadius: [0, 2, 2, 0]
         },
         raw: r
@@ -2247,7 +2249,7 @@ table.data-table tbody tr.row-highlight td {
             type: "bar",
             stack: "mrr",
             barWidth: 18,
-            itemStyle: { color: PALETTE.sand, borderRadius: [0, 2, 2, 0] },
+            itemStyle: { color: PALETTE.steel, borderRadius: [0, 2, 2, 0] },
             label: {
               show: true,
               position: "right",
@@ -2433,7 +2435,7 @@ table.data-table tbody tr.row-highlight td {
             name: "客户数",
             type: "bar",
             barWidth: 26,
-            itemStyle: { color: PALETTE.sand, borderColor: "#C5BFB0", borderWidth: 1, borderRadius: [2, 2, 0, 0] },
+            itemStyle: { color: PALETTE.steelLight, borderColor: "#3B6291", borderWidth: 1, borderRadius: [2, 2, 0, 0] },
             data: list.map(function (d) { return d.customers; })
           },
           {
@@ -2808,7 +2810,7 @@ table.data-table tbody tr.row-highlight td {
             type: "bar",
             stack: "exp",
             barMaxWidth: 28,
-            itemStyle: { color: PALETTE.sand, borderRadius: [2, 2, 0, 0] },
+            itemStyle: { color: PALETTE.steel, borderRadius: [2, 2, 0, 0] },
             data: barTail
           },
           {
@@ -2988,7 +2990,7 @@ table.data-table tbody tr.row-highlight td {
             name: "历史客户数",
             type: "bar",
             barMaxWidth: 20,
-            itemStyle: { color: PALETTE.sand, borderRadius: [2, 2, 0, 0] },
+            itemStyle: { color: PALETTE.steelLight, borderRadius: [2, 2, 0, 0] },
             data: list.map(function (q) { return q.customers; })
           },
           {
