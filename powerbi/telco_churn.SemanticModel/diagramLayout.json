@@ -1,0 +1,191 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 568,
+            "y": 25
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "cc8f60bf-8ec9-4446-b9e8-a817dfdacd9b",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 852,
+            "y": 51
+          },
+          "nodeIndex": "01_kpi_overview",
+          "nodeLineageTag": "afb805b5-3cad-4618-a557-5410075f2252",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 334,
+            "y": -23
+          },
+          "nodeIndex": "02_segment_churn",
+          "nodeLineageTag": "c3095cbb-a690-4db8-8ca9-2aa9a54b4544",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1136,
+            "y": 75
+          },
+          "nodeIndex": "03_cross_contract_tenure",
+          "nodeLineageTag": "89aa3e11-f753-4296-bf01-f1df2585c6ab",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1420,
+            "y": 63
+          },
+          "nodeIndex": "04_service_bundle",
+          "nodeLineageTag": "ae3167bc-0287-472f-9374-0ae7ffcf52a6",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1704,
+            "y": 75
+          },
+          "nodeIndex": "05_tenure_curve",
+          "nodeLineageTag": "ecba0789-7400-431a-8938-7fb2a7e834a5",
+          "size": {
+            "height": 200,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1988,
+            "y": 39
+          },
+          "nodeIndex": "06_pareto_exposure",
+          "nodeLineageTag": "f87c9585-5c8e-495f-be7d-e37168b64648",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2272,
+            "y": 51
+          },
+          "nodeIndex": "07_value_risk_matrix",
+          "nodeLineageTag": "4364abed-628b-413b-abc1-1cf69b504352",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2556,
+            "y": 87
+          },
+          "nodeIndex": "ab_balance",
+          "nodeLineageTag": "f36d5eb1-9e26-46cb-84f5-9bb3d108c6a5",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2840,
+            "y": 25
+          },
+          "nodeIndex": "campaign_capacity",
+          "nodeLineageTag": "d41dd0c9-03fc-4c6f-b51c-dfa215060e1a",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3124,
+            "y": 25
+          },
+          "nodeIndex": "campaign_scenarios",
+          "nodeLineageTag": "2e54084b-1513-49fb-bf18-1f8eba1982df",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 13
+          },
+          "nodeIndex": "dimension_tests",
+          "nodeLineageTag": "691c352b-81d4-4006-ad82-0c966a91b802",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 3408,
+            "y": 51
+          },
+          "nodeIndex": "driver_odds_ratios",
+          "nodeLineageTag": "4d69e677-b6d2-452f-8cfb-1a9d03d06c68",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "所有表",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "所有表",
+  "defaultDiagram": "所有表"
+}

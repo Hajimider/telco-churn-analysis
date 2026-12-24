@@ -1,0 +1,68 @@
+table campaign_capacity
+	lineageTag: d41dd0c9-03fc-4c6f-b51c-dfa215060e1a
+
+	column capacity
+		dataType: double
+		lineageTag: 4224e790-7363-4b9a-a10b-f3271c7fcb3d
+		sourceColumn: capacity
+
+	column method
+		dataType: string
+		lineageTag: c0a3f00e-42f5-45ca-95dc-8ca9a7117fdc
+		sourceColumn: method
+
+	column selected
+		dataType: int64
+		lineageTag: a1bb3b56-ae42-4e39-bb96-07088031c667
+		sourceColumn: selected
+
+	column hits
+		dataType: double
+		lineageTag: b22851ed-b35f-4a56-a6b1-fdb701184b90
+		sourceColumn: hits
+
+	column hit_rate
+		dataType: double
+		lineageTag: 0fba7b07-2606-46e4-a841-97b70a47819e
+		sourceColumn: hit_rate
+
+	column lift
+		dataType: double
+		lineageTag: 479ada5e-44fe-4ae2-b06b-4bb2b929bad6
+		sourceColumn: lift
+
+	column roc_auc
+		dataType: double
+		lineageTag: a2f79d17-a5da-4a43-8a9a-aabd3cb77c76
+		sourceColumn: roc_auc
+
+	column pr_auc
+		dataType: double
+		lineageTag: 7aa272f9-7eb9-4f6b-8000-323d09e49bc7
+		sourceColumn: pr_auc
+
+	column covered_churn_mrr
+		dataType: double
+		lineageTag: 890b2ca0-869a-4367-831b-7beeda50e8c0
+		sourceColumn: covered_churn_mrr
+
+	column covered_churn_mrr_share
+		dataType: double
+		lineageTag: a61b313d-90fa-4be6-bfc5-b3af4e1f8dea
+		sourceColumn: covered_churn_mrr_share
+
+	column hit_avg_monthly_charge
+		dataType: double
+		lineageTag: 4bd6169d-43dd-42e6-8083-c35cd74d5c62
+		sourceColumn: hit_avg_monthly_charge
+
+	partition campaign_capacity = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\campaign_capacity.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"capacity", type number}, {"method", type text}, {"selected", Int64.Type}, {"hits", type number}, {"hit_rate", type number}, {"lift", type number}, {"roc_auc", type number}, {"pr_auc", type number}, {"covered_churn_mrr", type number}, {"covered_churn_mrr_share", type number}, {"hit_avg_monthly_charge", type number}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,48 @@
+table 01_kpi_overview
+	lineageTag: afb805b5-3cad-4618-a557-5410075f2252
+
+	column customers
+		dataType: int64
+		lineageTag: 31d6f5b5-a979-4944-b7d3-5041acc29172
+		sourceColumn: customers
+
+	column churned
+		dataType: int64
+		lineageTag: 2adbe729-b21a-4f5c-a662-1761a0e55fef
+		sourceColumn: churned
+
+	column churn_rate
+		dataType: double
+		lineageTag: cb9cb69b-7912-4697-855b-357e7c19b6e7
+		sourceColumn: churn_rate
+
+	column arpu
+		dataType: double
+		lineageTag: 2e2a9a4e-5d2f-4507-846d-b367c012f401
+		sourceColumn: arpu
+
+	column mrr
+		dataType: double
+		lineageTag: 8742ee78-d978-4e1f-b855-77fe11c51d8d
+		sourceColumn: mrr
+
+	column churned_mrr
+		dataType: double
+		lineageTag: e987d509-6438-403f-aff4-e00e84de194d
+		sourceColumn: churned_mrr
+
+	column churned_mrr_share
+		dataType: double
+		lineageTag: d3b4b0e0-2a37-474c-baa8-8de905c7a417
+		sourceColumn: churned_mrr_share
+
+	partition 01_kpi_overview = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\01_kpi_overview.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"customers", Int64.Type}, {"churned", Int64.Type}, {"churn_rate", type number}, {"arpu", type number}, {"mrr", type number}, {"churned_mrr", type number}, {"churned_mrr_share", type number}}, "en-US")
+				in
+				    Typed
+

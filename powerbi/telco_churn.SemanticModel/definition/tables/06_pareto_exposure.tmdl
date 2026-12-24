@@ -1,0 +1,53 @@
+table 06_pareto_exposure
+	lineageTag: f87c9585-5c8e-495f-be7d-e37168b64648
+
+	column contract
+		dataType: string
+		lineageTag: 12d30abb-a467-486c-8cce-18cd5fdb39cd
+		sourceColumn: contract
+
+	column tenure_segment
+		dataType: string
+		lineageTag: 75abbf49-2646-449f-a2ad-0791dc8df32f
+		sourceColumn: tenure_segment
+
+	column customers
+		dataType: int64
+		lineageTag: f1ddd194-a07e-46b2-9e0b-ec9235a88039
+		sourceColumn: customers
+
+	column churned
+		dataType: int64
+		lineageTag: d2540db2-f202-4b28-8064-33c443ce6210
+		sourceColumn: churned
+
+	column churned_mrr
+		dataType: double
+		lineageTag: 3dee52a7-9167-4a6a-a2cb-765b6773a815
+		sourceColumn: churned_mrr
+
+	column exposure_share
+		dataType: double
+		lineageTag: cee390ac-1f61-4971-aa99-d5087e654d1a
+		sourceColumn: exposure_share
+
+	column cumulative_share
+		dataType: double
+		lineageTag: 2b25e600-1030-4953-a7a8-6895c5dba8b6
+		sourceColumn: cumulative_share
+
+	column exposure_rank
+		dataType: int64
+		lineageTag: d0549b32-452d-44f1-8e76-54f00fb9619f
+		sourceColumn: exposure_rank
+
+	partition 06_pareto_exposure = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\06_pareto_exposure.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"contract", type text}, {"tenure_segment", type text}, {"customers", Int64.Type}, {"churned", Int64.Type}, {"churned_mrr", type number}, {"exposure_share", type number}, {"cumulative_share", type number}, {"exposure_rank", Int64.Type}}, "en-US")
+				in
+				    Typed
+

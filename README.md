@@ -6,8 +6,10 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.58%2B-FF4B4B?logo=streamlit&logoColor=white)](dashboard.py)
-[![SQLite](https://img.shields.io/badge/SQL-SQLite-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
-[![Pytest](https://img.shields.io/badge/Pytest-40%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
+[![Hive SQL](https://img.shields.io/badge/Hive%20SQL-8%2F8%20PASS-FDEE21?logo=apachehive&logoColor=black)](sql/hive/README.md)
+[![SQLite](https://img.shields.io/badge/SQLite-CI%20%E5%8F%A3%E5%BE%84%E6%A0%B8%E5%AF%B9-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
+[![Power BI](https://img.shields.io/badge/Power%20BI-2%20Pages%20PBIP-F2C811?logo=powerbi&logoColor=black)](powerbi/README.md)
+[![Pytest](https://img.shields.io/badge/Pytest-43%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
@@ -16,9 +18,9 @@
 
 ---
 
-坐席每天能打的挽留电话就那么多。按整体流失率平均拉名单，电话容易打到月费低或长约用户身上；只盯单一维度的组间极差，又会被分档数带偏。
+坐席每日可触达的挽留容量有限。若仅按整体流失率均值拉取名单，外呼资源易流向低月费或长约客户；若仅比较单一维度的组间极差，结果又易受分档数量影响。
 
-这个项目拿 Kaggle 公开的 7,043 名电信客户横截面数据从头跑了一遍：清数据、建 SQLite、做检验、比排序，再把 A/B 分组和回传复盘接到 7 页 Streamlit + Altair 看板里。统计部分包括九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U、去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF），策略部分覆盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出与 955 名在网高价值高风险客户的分层随机分组。
+本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完整覆盖数据清洗、汇总建模、统计检验、外呼排序对比、A/B 分层随机分组及回传复盘，并接入 7 页 Streamlit + Altair 交互看板。前端看板直读 ADS 汇总表，SQLite 仅作零依赖本地/CI 口径核对；另配套通过 Beeline 实跑验证的 **Hive SQL** 数仓迁移包与 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)）。统计部分包括九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U、去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF），策略部分覆盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出与 955 名在网高价值高风险客户的分层随机分组。
 
 ![电信客户流失分析看板总览：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/dashboard_overview.png)
 
@@ -46,7 +48,7 @@
 
 ## 快速运行
 
-仓库里自带原始 CSV 和已生成的 `outputs/`，装好依赖就能起看板。想从头重跑统计表、SQLite、16 表 Excel 和 `summary.json`：
+仓库内置原始 CSV 与已生成的 `outputs/`，安装依赖后即可启动看板。如需重新生成统计表、SQLite、16 表 Excel 与 `summary.json`：
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -65,7 +67,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-40 条测试覆盖数据加载校验、卡方/VIF 与输入合法性校验、SQLite 7 份脚本全列对齐（含 `02_segment_churn`、`06_pareto_exposure`、`07_value_risk_matrix`）、Notebook 代码单元语法校验、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与分层 Neyman 方差推断/模拟基线校验/部分回传缺失与 SRM 告警、AI 离线摘要与在线降级显性提示，以及 7 页看板渲染、动态指标口径、基线联动与控件交互。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check --no-cache .`、`python -m compileall -q telco_da run_analysis.py` 和 `pytest -q -p no:cacheprovider`。
+43 条测试覆盖数据加载校验、卡方/VIF 与输入合法性校验、SQLite 7 份脚本全列对齐（含 `02_segment_churn`、`06_pareto_exposure`、`07_value_risk_matrix`）、`tests/test_hive_and_powerbi.py` 的 3 项 Hive/Power BI 迁移包校验、Notebook 代码单元语法校验、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与分层 Neyman 方差推断/模拟基线校验/部分回传缺失与 SRM 告警、AI 离线摘要与在线降级显性提示，以及 7 页看板渲染、动态指标口径、基线联动与控件交互。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check --no-cache .`、`python -m compileall -q telco_da run_analysis.py` 和 `pytest -q -p no:cacheprovider`。
 
 </details>
 
@@ -248,7 +250,7 @@ ORDER BY s.dimension, rate_rank, s.segment;
 | 高价值低风险 | 1,466 | 157 | 1,309 | 10.71% | $94.39 | $15,563.15 |
 | 低价值低风险 | 1,702 | 57 | 1,645 | 3.35% | $35.52 | $2,720.60 |
 
-高价值高风险按实测流失率 52.84% 算样本量。双侧 α = 0.05、功效 0.80 下，测 5 pp 下降要 1,569 人/组（共 3,138 人），测 8 pp 要 612 人/组（共 1,224 人）。看历史总数（每组 1,012 人）好像够测 8 pp，但已流失的 1,070 人没法入组，真正能打的在网客户只有 955 人（477 人/组），单期测 5 pp 差 1,092 人/组，连 8 pp 也差 135 人/组。真做实验得跨期滚动拉人，或放宽入组条件。
+高价值高风险按实测流失率 52.84% 算样本量。双侧 α = 0.05、功效 0.80 下，测 5 pp 下降要 1,569 人/组（共 3,138 人），测 8 pp 要 612 人/组（共 1,224 人）。按历史总数（每组 1,012 人）看似足够检验 8 pp，但已流失的 1,070 人无法入组，实际可入组的在网客户仅 955 人（477 人/组），单期检验 5 pp 尚缺 1,092 人/组，检验 8 pp 亦缺 135 人/组。实际开展实验需跨期滚动拉新或放宽入组条件。
 
 [`telco_da/experiment.py`](telco_da/experiment.py) 已按 `Contract × tenure_segment`（种子 42）把 955 名在网客户拆成对照 478 人和实验 477 人（5 层都在月付下）。均衡表 [`outputs/ab_balance.csv`](outputs/ab_balance.csv) 里，月费 SMD = 0.0257、在网时长 SMD = 0.0096、网络类型卡方 p = 0.8997；合同类型全是月付，卡方 p 值留空。回传评估器同时保留非分层 ITT 结果并在有效分层 ≥ 2 时输出按原始分配层占比加权的 Neyman 分层推断（`stratified_churn_reduction`、`stratified_se`、`stratified_p_value`、`stratified_ci_low`、`stratified_ci_high`、`strata_used`）；内置模拟默认使用高危池基线（对照组 52.8% / 实验组 44.8%，对应 8 pp MDE 目标）。详见 [`docs/挽留实验设计.md`](docs/挽留实验设计.md)。
 
@@ -289,10 +291,12 @@ telco-churn-analysis/
 │   ├── ai_assistant.py       # 脱敏汇总驱动的 AI 诊断与离线回退
 │   └── report.py             # 16 份 CSV、16 表 Excel 与 summary.json 导出
 ├── sql/                      # 01–07 SQLite 聚合脚本
+│   └── hive/                 # 00 DDL + 01–07 Hive SQL 迁移脚本与对照文档
+├── powerbi/                  # 参数化 Power Query M、10 项 DAX 与直连复现说明
 ├── notebooks/                # 无 matplotlib 依赖、已执行的 6 代码单元分析 Notebook
 ├── outputs/                  # summary.json、16 份 CSV、SQLite 库、16 表 Excel
 ├── docs/                     # 口径、业务报告、实验设计与 7 张看板截图
-├── tests/                    # 40 项测试（加载、SQL 全对齐、统计、防泄漏、分层实验、Notebook 语法、看板）
+├── tests/                    # 43 项测试（加载、SQL 全对齐、Hive/Power BI、统计、防泄漏、分层实验、Notebook 语法、看板）
 ├── .env.example              # AI 诊断环境变量示例
 ├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
 ├── requirements.txt          # 依赖清单
@@ -331,3 +335,39 @@ telco-churn-analysis/
 - 数据集：[Kaggle — Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)（7,043 行）
 - 工具栈：[Pandas](https://pandas.pydata.org/) · [SciPy](https://scipy.org/) · [scikit-learn](https://scikit-learn.org/) · [statsmodels](https://www.statsmodels.org/) · [Altair](https://altair-viz.github.io/) · [Streamlit](https://streamlit.io/)
 - 文档：[`docs/指标口径.md`](docs/指标口径.md)、[`docs/业务分析报告.md`](docs/业务分析报告.md)、[`docs/挽留实验设计.md`](docs/挽留实验设计.md)
+
+## Hive SQL 迁移与 Power BI 直连 ADS 看板
+
+### Hive SQL 迁移（[`sql/hive/`](sql/hive/)）
+
+为便于对接生产数仓，已将 `sql/01–07.sql` 按 Hive 规范整理为迁移脚本包。**全部 8 份 `.hql`（`00` DDL + `01~07`）已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 全量实跑验证（8/8 PASS）**；该验证属于本地集群实跑与离线口径迁移，非真实生产线上集群或财务回流：
+
+- [`sql/hive/00_ddl_ods_dwd_ads.hql`](sql/hive/00_ddl_ods_dwd_ads.hql)：ODS 原始快照、DWD 清洗派生宽表与 7 张 ADS 指标表的分层 DDL（`PARTITIONED BY (dt STRING) STORED AS ORC`，SNAPPY 压缩）。
+- `sql/hive/01_kpi_overview.hql` – `07_value_risk_matrix.hql`：1:1 迁移本地 SQLite 验证口径，统一采用 `WHERE dt = '${biz_date}'` 分区裁剪、`CAST(... AS DOUBLE)`、`COALESCE`/`NVL`、`CONCAT`、窗口函数替代标量子查询、`/*+ MAPJOIN */` 及 `DISTRIBUTE BY / SORT BY`。
+- 语法差异对照与执行示例见 [`sql/hive/README.md`](sql/hive/README.md)。
+
+### Power BI 直连 ADS 看板（[`powerbi/`](powerbi/)）
+
+工程入口：[`powerbi/telco_churn.pbip`](powerbi/telco_churn.pbip)。直接复用 `outputs/*.csv` 聚合结果作为 ADS 宽表，不在 Power BI 中重做 Python 清洗：
+
+- [`powerbi/power_query_m.pq`](powerbi/power_query_m.pq)：参数化 Power Query M 脚本，仅修改 `OutputsFolder` 路径即可加载 12 张核心 ADS CSV（列类型已显式绑定）。
+- [`powerbi/measures.dax`](powerbi/measures.dax)：10 项核心 DAX 度量值（整体流失率、高危月收暴露与占比、帕累托累计与动态 TopN 暴露贡献、What-if 联动挽留净收益与 ROI、AB 协变量最大绝对 SMD、Top10% 最佳排序 Lift）。
+- 模型关系、2 页高管看板布局与 5 分钟复现步骤见 [`powerbi/README.md`](powerbi/README.md)。
+
+<table>
+  <tr>
+    <td width="100%" valign="top">
+      <img src="docs/powerbi_dashboard_p1.png" alt="Power BI 页 1：大盘监控与价值风险敞口（1920×1101）" width="100%" style="height: auto;" />
+      <p align="center"><b>Power BI 页 1：大盘监控与价值风险敞口</b>（1920×1101）<br><code>7,043</code> 名客户 · 整体流失率 <code>26.54%</code> · 高危月收暴露 <code>$94.12 千</code>（占比 <code>67.65%</code>）· 在网可入组 <code>955</code> 人，配套帕累托敞口柱线图、四象限明细与合同在网曲线。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="100%" valign="top">
+      <img src="docs/powerbi_dashboard_p2.png" alt="Power BI 页 2：归因下钻与 144 组外呼 ROI What-if 模拟（1920×1101）" width="100%" style="height: auto;" />
+      <p align="center"><b>Power BI 页 2：归因下钻与 144 组外呼 ROI What-if 模拟</b>（1920×1101）<br>支持容量 / 成本 / 成功率 / 留存月数四切片器联动，默认档位净收益 <code>$15.86 千</code> · ROI <code>224.9%</code> · Top 10% Lift <code>2.78×</code> · A/B 最大绝对 SMD <code>0.0257</code>。</p>
+    </td>
+  </tr>
+</table>
+
+> [!NOTE]
+> 上述 Power BI 看板中的挽留净收益、ROI 与排序 Lift 均为**留出集 / 离线情景测算，非真实上线财务回流**。

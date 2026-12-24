@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "telco_churn"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "6474e7f2-bfc7-40aa-9467-125832081141"
+  }
+}

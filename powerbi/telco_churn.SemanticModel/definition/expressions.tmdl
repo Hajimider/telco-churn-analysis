@@ -1,0 +1,4 @@
+/// telco-churn-analysis outputs folder path
+expression OutputsFolder = "C:\path\to\telco-churn-analysis\outputs" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 8c5cdabc-6b83-4a87-9b71-c9bf8cfe4072
+

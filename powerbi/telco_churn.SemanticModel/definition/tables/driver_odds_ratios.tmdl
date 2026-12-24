@@ -1,0 +1,48 @@
+table driver_odds_ratios
+	lineageTag: 4d69e677-b6d2-452f-8cfb-1a9d03d06c68
+
+	column feature
+		dataType: string
+		lineageTag: 84bddb2f-6ba3-448b-a397-93451037549e
+		sourceColumn: feature
+
+	column coefficient
+		dataType: double
+		lineageTag: c96d4c32-41d5-4cae-b349-c5c60e69ad42
+		sourceColumn: coefficient
+
+	column odds_ratio
+		dataType: double
+		lineageTag: 4e603b9f-a3de-4eed-a6c1-e9504eb0f65a
+		sourceColumn: odds_ratio
+
+	column ci_low
+		dataType: double
+		lineageTag: f38a5ddc-d492-4533-b431-a6a8e89bd3ec
+		sourceColumn: ci_low
+
+	column ci_high
+		dataType: double
+		lineageTag: a521d42b-87ce-4e24-8a2a-e6edb24a1036
+		sourceColumn: ci_high
+
+	column p_value
+		dataType: double
+		lineageTag: fceb8582-de32-4989-9941-c4a3abc07eb9
+		sourceColumn: p_value
+
+	column significant
+		dataType: boolean
+		lineageTag: 256c4d77-e79b-4a1b-adc6-9b6dcf5a6f9a
+		sourceColumn: significant
+
+	partition driver_odds_ratios = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\driver_odds_ratios.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"feature", type text}, {"coefficient", type number}, {"odds_ratio", type number}, {"ci_low", type number}, {"ci_high", type number}, {"p_value", type number}, {"significant", type logical}}, "en-US")
+				in
+				    Typed
+

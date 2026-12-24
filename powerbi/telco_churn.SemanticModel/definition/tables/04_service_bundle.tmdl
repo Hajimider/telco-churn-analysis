@@ -1,0 +1,43 @@
+table 04_service_bundle
+	lineageTag: ae3167bc-0287-472f-9374-0ae7ffcf52a6
+
+	column network_type
+		dataType: string
+		lineageTag: 5c7c1620-143e-4705-93fb-4b0d044d6f89
+		sourceColumn: network_type
+
+	column tech_support
+		dataType: string
+		lineageTag: 059d1656-2405-48fa-8554-7a43df9737a7
+		sourceColumn: tech_support
+
+	column service_count
+		dataType: int64
+		lineageTag: 60ea47a4-60a3-447a-9088-15cfaedf61fd
+		sourceColumn: service_count
+
+	column customers
+		dataType: int64
+		lineageTag: eb50688f-12ba-4ee9-b002-e33f4c411b30
+		sourceColumn: customers
+
+	column churned
+		dataType: int64
+		lineageTag: b78b5192-a132-4080-858e-38197126672c
+		sourceColumn: churned
+
+	column churn_rate
+		dataType: double
+		lineageTag: 8597d552-5f56-44ef-874d-dd4a56e70826
+		sourceColumn: churn_rate
+
+	partition 04_service_bundle = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\04_service_bundle.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"network_type", type text}, {"tech_support", type text}, {"service_count", Int64.Type}, {"customers", Int64.Type}, {"churned", Int64.Type}, {"churn_rate", type number}}, "en-US")
+				in
+				    Typed
+

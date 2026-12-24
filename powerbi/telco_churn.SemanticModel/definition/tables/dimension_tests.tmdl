@@ -1,0 +1,43 @@
+table dimension_tests
+	lineageTag: 691c352b-81d4-4006-ad82-0c966a91b802
+
+	column dimension
+		dataType: string
+		lineageTag: 2e3def4e-c57f-46f1-8d7c-2ff70aa8468d
+		sourceColumn: dimension
+
+	column p_value
+		dataType: double
+		lineageTag: dd0f7a20-f957-43fd-ab21-fdd8ff362292
+		sourceColumn: p_value
+
+	column cramers_v
+		dataType: double
+		lineageTag: 505cd1a4-2a8f-420b-bdd1-9e36100cad2b
+		sourceColumn: cramers_v
+
+	column churn_rate_range
+		dataType: double
+		lineageTag: 09690a3b-91c5-448b-b9f1-1b6fd80b2d32
+		sourceColumn: churn_rate_range
+
+	column p_adj_fdr
+		dataType: double
+		lineageTag: f10d7213-cedd-40df-8044-b8e31bc093b8
+		sourceColumn: p_adj_fdr
+
+	column p_adj_bonferroni
+		dataType: double
+		lineageTag: 10e5103c-6b00-4dc1-8677-f3188bec4584
+		sourceColumn: p_adj_bonferroni
+
+	partition dimension_tests = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\dimension_tests.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"dimension", type text}, {"p_value", type number}, {"cramers_v", type number}, {"churn_rate_range", type number}, {"p_adj_fdr", type number}, {"p_adj_bonferroni", type number}}, "en-US")
+				in
+				    Typed
+

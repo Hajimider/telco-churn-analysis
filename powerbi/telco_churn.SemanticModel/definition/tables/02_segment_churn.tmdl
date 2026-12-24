@@ -1,0 +1,58 @@
+table 02_segment_churn
+	lineageTag: c3095cbb-a690-4db8-8ca9-2aa9a54b4544
+
+	column dimension
+		dataType: string
+		lineageTag: 221b87c3-1a72-4705-93ba-20dc36bad445
+		sourceColumn: dimension
+
+	column segment
+		dataType: string
+		lineageTag: f29d12d2-7056-470d-ab8e-f1f442f1d88f
+		sourceColumn: segment
+
+	column customers
+		dataType: int64
+		lineageTag: 32bf67de-a3ae-4bd6-b14b-d6f297a84a72
+		sourceColumn: customers
+
+	column churned
+		dataType: int64
+		lineageTag: b4709d48-cf07-40dc-a582-c6fe1a1d1547
+		sourceColumn: churned
+
+	column churn_rate
+		dataType: double
+		lineageTag: 38f157a9-91ee-486f-80ff-456762c07de2
+		sourceColumn: churn_rate
+
+	column lift
+		dataType: double
+		lineageTag: 75660510-82f1-43fd-a9fd-a15b99a8cb60
+		sourceColumn: lift
+
+	column churn_share
+		dataType: double
+		lineageTag: 1f2182b4-9351-4c68-986f-120f589b5ef5
+		sourceColumn: churn_share
+
+	column churned_mrr
+		dataType: double
+		lineageTag: faac8eb2-da78-4d9e-b5ae-60065352c24f
+		sourceColumn: churned_mrr
+
+	column rate_rank
+		dataType: int64
+		lineageTag: ae5c2fbf-aede-40fd-be21-8f83fd723f92
+		sourceColumn: rate_rank
+
+	partition 02_segment_churn = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\02_segment_churn.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"dimension", type text}, {"segment", type text}, {"customers", Int64.Type}, {"churned", Int64.Type}, {"churn_rate", type number}, {"lift", type number}, {"churn_share", type number}, {"churned_mrr", type number}, {"rate_rank", Int64.Type}}, "en-US")
+				in
+				    Typed
+

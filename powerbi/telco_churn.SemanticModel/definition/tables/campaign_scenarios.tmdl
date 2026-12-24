@@ -1,0 +1,73 @@
+table campaign_scenarios
+	lineageTag: 2e54084b-1513-49fb-bf18-1f8eba1982df
+
+	column capacity
+		dataType: double
+		lineageTag: 9f6b41a1-8981-4c89-a6c5-ef1fda02e4aa
+		sourceColumn: capacity
+
+	column contact_cost
+		dataType: double
+		lineageTag: 53c11ce0-2b89-45e2-bd37-188a3e29b3ad
+		sourceColumn: contact_cost
+
+	column success_rate
+		dataType: double
+		lineageTag: d4f6ee6d-5c1a-491b-9bee-2244e36bcb7b
+		sourceColumn: success_rate
+
+	column retain_months
+		dataType: int64
+		lineageTag: 9231b80c-a9c4-4335-8f1d-269c5bc039d0
+		sourceColumn: retain_months
+
+	column selected
+		dataType: int64
+		lineageTag: 21fafd00-33b7-4dd8-8d79-b6baaf13e3bf
+		sourceColumn: selected
+
+	column expected_retained
+		dataType: double
+		lineageTag: a2ec5291-edcf-447e-87a3-6cee3101cceb
+		sourceColumn: expected_retained
+
+	column expected_value
+		dataType: double
+		lineageTag: 5e5e99f3-0291-4062-abdb-1cb8c29e3a67
+		sourceColumn: expected_value
+
+	column net_value
+		dataType: double
+		lineageTag: 8342c499-9ffc-4e0b-b843-63dc2c2b0e61
+		sourceColumn: net_value
+
+	column hit_avg_monthly_charge
+		dataType: double
+		lineageTag: 2bbb3f2b-03b1-48eb-9350-5ab24ac76146
+		sourceColumn: hit_avg_monthly_charge
+
+	column reference_expected_value
+		dataType: double
+		lineageTag: 3aff16a7-d193-4932-b616-9f46facad89e
+		sourceColumn: reference_expected_value
+
+	column reference_net_value
+		dataType: double
+		lineageTag: cfabda6d-dd5a-4de2-afd2-e001d4e8c0e7
+		sourceColumn: reference_net_value
+
+	column reference_roi
+		dataType: double
+		lineageTag: 040c5585-5905-40a8-9dc4-33483d40269d
+		sourceColumn: reference_roi
+
+	partition campaign_scenarios = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\campaign_scenarios.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"capacity", type number}, {"contact_cost", type number}, {"success_rate", type number}, {"retain_months", Int64.Type}, {"selected", Int64.Type}, {"expected_retained", type number}, {"expected_value", type number}, {"net_value", type number}, {"hit_avg_monthly_charge", type number}, {"reference_expected_value", type number}, {"reference_net_value", type number}, {"reference_roi", type number}}, "en-US")
+				in
+				    Typed
+

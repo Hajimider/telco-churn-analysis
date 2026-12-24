@@ -1,0 +1,31 @@
+model Model
+	culture: zh-CN
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: zh-CN
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+annotation PBI_QueryOrder = ["01_kpi_overview","02_segment_churn","03_cross_contract_tenure","04_service_bundle","05_tenure_curve","06_pareto_exposure","07_value_risk_matrix","campaign_scenarios","campaign_capacity","ab_balance","dimension_tests","driver_odds_ratios","OutputsFolder"]
+
+ref table 01_kpi_overview
+ref table 02_segment_churn
+ref table 03_cross_contract_tenure
+ref table 04_service_bundle
+ref table 05_tenure_curve
+ref table 06_pareto_exposure
+ref table 07_value_risk_matrix
+ref table campaign_scenarios
+ref table campaign_capacity
+ref table ab_balance
+ref table dimension_tests
+ref table driver_odds_ratios
+ref table _Measures
+
+ref cultureInfo zh-CN
+

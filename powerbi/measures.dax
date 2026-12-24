@@ -1,0 +1,129 @@
+// ============================================================================
+// 电信客户流失分析 —— 核心业务 DAX 度量值（10 项）
+// 约定：所有表名与列名与 outputs/*.csv 及 power_query_m.pq 100% 一致；
+//       情景挽留收益与 ROI 均基于离线情景模拟表，非真实上线财务回流。
+// ============================================================================
+
+// 1. 整体流失率（格式：0.00%）
+整体流失率 =
+DIVIDE(
+    SUM('01_kpi_overview'[churned]),
+    SUM('01_kpi_overview'[customers]),
+    0
+)
+
+// 2. 高危月收暴露（高价值高风险象限流失月费敞口，格式：$#,##0.00）
+高危月收暴露 =
+CALCULATE(
+    SUM('07_value_risk_matrix'[churned_mrr]),
+    '07_value_risk_matrix'[quadrant] = "高价值高风险"
+)
+
+// 3. 高危月收占比（高价值高风险象限占总流失月费敞口比例，格式：0.00%）
+高危月收占比 =
+DIVIDE(
+    [高危月收暴露],
+    SUM('01_kpi_overview'[churned_mrr]),
+    0
+)
+
+// 4. 高危在网可入组人数（当前仍可参与外呼挽留/A-B 实验的在网客户数，格式：#,##0）
+高危在网可入组人数 =
+CALCULATE(
+    SUM('07_value_risk_matrix'[active_customers]),
+    '07_value_risk_matrix'[quadrant] = "高价值高风险"
+)
+
+// 5. 帕累托累计暴露占比（按当前排名上下文累计流失月费敞口比例，格式：0.00%）
+帕累托累计暴露占比 =
+VAR CurrentRank = MAX('06_pareto_exposure'[exposure_rank])
+VAR CumulativeMrr =
+    CALCULATE(
+        SUM('06_pareto_exposure'[churned_mrr]),
+        FILTER(
+            ALL('06_pareto_exposure'),
+            '06_pareto_exposure'[exposure_rank] <= CurrentRank
+        )
+    )
+VAR TotalMrr =
+    CALCULATE(
+        SUM('06_pareto_exposure'[churned_mrr]),
+        ALL('06_pareto_exposure')
+    )
+RETURN
+    DIVIDE(CumulativeMrr, TotalMrr, 0)
+
+// 6. 动态 TopN 暴露贡献（点击帕累托图某排名联动 TopN 累计占比，默认 Top 4；
+//    如需独立滑块，可将下方 SelectedTopN 替换为 Power BI What-if GENERATESERIES(1,15,1) 参数）
+动态 TopN 暴露贡献 =
+VAR SelectedTopN = SELECTEDVALUE('06_pareto_exposure'[exposure_rank], 4)
+VAR TopNMrr =
+    CALCULATE(
+        SUM('06_pareto_exposure'[churned_mrr]),
+        FILTER(
+            ALL('06_pareto_exposure'),
+            '06_pareto_exposure'[exposure_rank] <= SelectedTopN
+        )
+    )
+VAR TotalMrr =
+    CALCULATE(
+        SUM('06_pareto_exposure'[churned_mrr]),
+        ALL('06_pareto_exposure')
+    )
+RETURN
+    DIVIDE(TopNMrr, TotalMrr, 0)
+
+// 7. What-if 情景挽留净收益（联动 capacity / contact_cost / success_rate / retain_months 切片器，
+//    默认 10% 容量、$50 单客成本、30% 成功率、12 个月留存；格式：$#,##0.00）
+情景挽留净收益 =
+VAR SelCap = SELECTEDVALUE('campaign_scenarios'[capacity], 0.1)
+VAR SelCost = SELECTEDVALUE('campaign_scenarios'[contact_cost], 50)
+VAR SelRate = SELECTEDVALUE('campaign_scenarios'[success_rate], 0.3)
+VAR SelMonths = SELECTEDVALUE('campaign_scenarios'[retain_months], 12)
+RETURN
+    CALCULATE(
+        SUM('campaign_scenarios'[net_value]),
+        ALL('campaign_scenarios'),
+        'campaign_scenarios'[capacity] = SelCap,
+        'campaign_scenarios'[contact_cost] = SelCost,
+        'campaign_scenarios'[success_rate] = SelRate,
+        'campaign_scenarios'[retain_months] = SelMonths
+    )
+
+// 8. What-if 情景挽留 ROI（净收益 / 外呼总成本，格式：0.0%）
+情景挽留 ROI =
+VAR SelCap = SELECTEDVALUE('campaign_scenarios'[capacity], 0.1)
+VAR SelCost = SELECTEDVALUE('campaign_scenarios'[contact_cost], 50)
+VAR SelRate = SELECTEDVALUE('campaign_scenarios'[success_rate], 0.3)
+VAR SelMonths = SELECTEDVALUE('campaign_scenarios'[retain_months], 12)
+VAR MatchedRows =
+    FILTER(
+        ALL('campaign_scenarios'),
+        'campaign_scenarios'[capacity] = SelCap
+            && 'campaign_scenarios'[contact_cost] = SelCost
+            && 'campaign_scenarios'[success_rate] = SelRate
+            && 'campaign_scenarios'[retain_months] = SelMonths
+    )
+VAR NetValue = SUMX(MatchedRows, 'campaign_scenarios'[net_value])
+VAR TotalCost = SUMX(MatchedRows, 'campaign_scenarios'[selected] * 'campaign_scenarios'[contact_cost])
+RETURN
+    DIVIDE(NetValue, TotalCost, 0)
+
+// 9. 实验组 vs 对照组协变量最大绝对 SMD（校验分层随机化均衡性，<0.1 视为均衡；格式：0.0000）
+AB 协变量最大绝对 SMD =
+MAXX(
+    FILTER(
+        ALL('ab_balance'),
+        NOT(ISBLANK('ab_balance'[smd]))
+    ),
+    ABS('ab_balance'[smd])
+)
+
+// 10. 留出集 Top 10% 容量最佳排序 Lift（剔除随机基线，对照实验策略收益上界；格式：0.00"×"）
+Top10% 最佳排序 Lift =
+CALCULATE(
+    MAX('campaign_capacity'[lift]),
+    ALL('campaign_capacity'),
+    'campaign_capacity'[capacity] = 0.1,
+    'campaign_capacity'[method] <> "随机选择期望"
+)

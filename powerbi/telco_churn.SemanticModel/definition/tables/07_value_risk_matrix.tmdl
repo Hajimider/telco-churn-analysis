@@ -1,0 +1,48 @@
+table 07_value_risk_matrix
+	lineageTag: 4364abed-628b-413b-abc1-1cf69b504352
+
+	column quadrant
+		dataType: string
+		lineageTag: fac6d931-4924-4a04-a797-3efdf514ce21
+		sourceColumn: quadrant
+
+	column customers
+		dataType: int64
+		lineageTag: dbaf50e7-25f6-4373-997d-7ccffb96c1b0
+		sourceColumn: customers
+
+	column churned
+		dataType: int64
+		lineageTag: b05b6b88-12a0-45ef-b591-a257b7c364da
+		sourceColumn: churned
+
+	column active_customers
+		dataType: int64
+		lineageTag: e986591a-b424-4402-8348-6aca0f06735c
+		sourceColumn: active_customers
+
+	column churn_rate
+		dataType: double
+		lineageTag: aad2f906-93f4-45e8-9e5f-9210eace14e6
+		sourceColumn: churn_rate
+
+	column avg_monthly_charge
+		dataType: double
+		lineageTag: 704d1e40-b759-4c53-a931-cc8ec01bf241
+		sourceColumn: avg_monthly_charge
+
+	column churned_mrr
+		dataType: double
+		lineageTag: d19b6d34-6f34-4e67-bac5-06a19f40a399
+		sourceColumn: churned_mrr
+
+	partition 07_value_risk_matrix = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\07_value_risk_matrix.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"quadrant", type text}, {"customers", Int64.Type}, {"churned", Int64.Type}, {"active_customers", Int64.Type}, {"churn_rate", type number}, {"avg_monthly_charge", type number}, {"churned_mrr", type number}}, "en-US")
+				in
+				    Typed
+

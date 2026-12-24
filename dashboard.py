@@ -16,6 +16,7 @@ from telco_da.experiment import CONTROL, RESULT_COLUMNS, TREATMENT, evaluate_exp
 from telco_da.stats import localize_feature, sample_size_two_proportions
 
 OUT = Path(__file__).resolve().parent / "outputs"
+PROJECT_ROOT = Path(__file__).resolve().parent
 PAGES = ["总览", "分群诊断", "交叉与曲线", "价值风险矩阵", "挽留测算", "实验设计", "AI 流失诊断"]
 
 # Editorial consulting palette (warm ivory paper + charcoal ink + steel blue + restrained terracotta)
@@ -514,6 +515,35 @@ def inject_styles() -> None:
             font-weight: 600;
             font-variant-numeric: tabular-nums;
         }}
+        .sb-ext {{
+            margin-top: 1.1rem;
+            padding: 0.65rem 0.75rem;
+            background: #FAF8F4;
+            border: 1px solid {BORDER};
+            border-left: 3px solid {STEEL};
+            border-radius: 6px;
+            font-size: 0.76rem;
+            color: {LABEL_INK};
+            line-height: 1.55;
+        }}
+        .sb-ext-title {{
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            color: {STEEL};
+            margin-bottom: 0.25rem;
+        }}
+        .sb-ext-row {{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.4rem;
+        }}
+        .sb-ext-ok {{
+            color: {SAGE};
+            font-weight: 600;
+            white-space: nowrap;
+        }}
         [data-testid="stSidebar"] [data-testid="stRadio"] label p {{
             font-size: 0.88rem;
             color: {INK};
@@ -611,6 +641,13 @@ with st.sidebar:
         </div>"""
     )
     page = st.radio("分析视图", PAGES, key="page_navigation")
+    st.html(
+        """<div class="sb-ext">
+        <div class="sb-ext-title">工程化扩展</div>
+        <div class="sb-ext-row"><span>Hive SQL</span><span class="sb-ext-ok">8/8 实跑通过</span></div>
+        <div class="sb-ext-row"><span>Power BI 直连</span><span class="sb-ext-ok">12 表 + 10 DAX</span></div>
+        </div>"""
+    )
 
 if page == "总览":
     page_header(
@@ -775,6 +812,51 @@ if page == "总览":
             width="stretch",
             column_config={"记录数": st.column_config.NumberColumn(format="localized", width="small")},
         )
+
+    with st.expander("工程化交付：Hive SQL 迁移包 & Power BI 直连方案"):
+        artifact_candidates: list[tuple[str, Path, str]] = []
+        hive_dir = PROJECT_ROOT / "sql" / "hive"
+        if hive_dir.is_dir():
+            for hql_path in sorted(hive_dir.glob("*.hql")):
+                artifact_candidates.append((f"Hive · {hql_path.name}", hql_path, "sql"))
+        for label, rel_path, lang in (
+            ("Power BI · measures.dax", "powerbi/measures.dax", "text"),
+            ("Power BI · power_query_m.pq", "powerbi/power_query_m.pq", "text"),
+        ):
+            full_path = PROJECT_ROOT / rel_path
+            if full_path.is_file():
+                artifact_candidates.append((label, full_path, lang))
+
+        if not artifact_candidates:
+            st.info("未检测到本地 Hive SQL 或 Power BI 交付文件（`sql/hive/*.hql`、`powerbi/`）。")
+        else:
+            artifact_map = {label: (path, lang) for label, path, lang in artifact_candidates}
+            selected_label = st.selectbox(
+                "选择交付脚本",
+                list(artifact_map.keys()),
+                key="engineering_artifact_select",
+            )
+            selected_path, selected_lang = artifact_map[selected_label]
+            if not selected_path.is_file():
+                st.info(f"文件暂不可用：{selected_path.name}")
+            else:
+                file_content = selected_path.read_text(encoding="utf-8")
+                dl_col, note_col = st.columns([1, 2.6], gap="small")
+                with dl_col:
+                    st.download_button(
+                        label=f"下载 {selected_path.name}",
+                        data=file_content,
+                        file_name=selected_path.name,
+                        mime="text/plain; charset=utf-8",
+                        key="engineering_artifact_download",
+                    )
+                with note_col:
+                    st.caption(
+                        "Hive SQL（`00` DDL + `01~07`）已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）"
+                        "+ `spark-thrift`（`apache/spark:3.5.6`）通过 Beeline 8/8 实跑验证。"
+                        "口径说明：离线情景测算与本地集群验证，非真实生产线上集群或财务回流。"
+                    )
+                st.code(file_content, language=selected_lang)
 
 elif page == "分群诊断":
     page_header("分群诊断", "按单一维度对照各组流失率与月费敞口。")

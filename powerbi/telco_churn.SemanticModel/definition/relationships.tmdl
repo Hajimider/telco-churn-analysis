@@ -1,0 +1,4 @@
+relationship rel_dim_tests_to_segment_churn
+	fromColumn: 02_segment_churn.dimension
+	toColumn: dimension_tests.dimension
+

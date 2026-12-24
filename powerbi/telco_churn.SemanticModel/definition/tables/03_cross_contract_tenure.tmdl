@@ -1,0 +1,38 @@
+table 03_cross_contract_tenure
+	lineageTag: 89aa3e11-f753-4296-bf01-f1df2585c6ab
+
+	column contract
+		dataType: string
+		lineageTag: eb0f659e-7679-4a8a-b441-457f73b6bf00
+		sourceColumn: contract
+
+	column tenure_segment
+		dataType: string
+		lineageTag: 2c1d05e8-6c03-43aa-ac60-9bf6f7bb1627
+		sourceColumn: tenure_segment
+
+	column customers
+		dataType: int64
+		lineageTag: 08c6f61a-1f99-4696-bb25-938cb6262469
+		sourceColumn: customers
+
+	column churned
+		dataType: int64
+		lineageTag: a7170f88-31c1-4ee9-86a3-faee000e8477
+		sourceColumn: churned
+
+	column churn_rate
+		dataType: double
+		lineageTag: adbc74fb-c576-4472-a9e8-4aae20df68f8
+		sourceColumn: churn_rate
+
+	partition 03_cross_contract_tenure = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\03_cross_contract_tenure.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"contract", type text}, {"tenure_segment", type text}, {"customers", Int64.Type}, {"churned", Int64.Type}, {"churn_rate", type number}}, "en-US")
+				in
+				    Typed
+

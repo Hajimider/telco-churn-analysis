@@ -1,0 +1,33 @@
+table ab_balance
+	lineageTag: f36d5eb1-9e26-46cb-84f5-9bb3d108c6a5
+
+	column covariate
+		dataType: string
+		lineageTag: c000b422-fdef-4444-b385-9e4cc64caf08
+		sourceColumn: covariate
+
+	column test
+		dataType: string
+		lineageTag: df1f07e0-2c9c-4864-86e6-af37311cda0f
+		sourceColumn: test
+
+	column smd
+		dataType: double
+		lineageTag: e5977c07-307c-4ab2-a523-e544814f77e1
+		sourceColumn: smd
+
+	column p_value
+		dataType: double
+		lineageTag: b8cf5904-05c2-42a1-ab7a-b7e981de6982
+		sourceColumn: p_value
+
+	partition ab_balance = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(Text.TrimEnd(OutputsFolder, "\") & "\ab_balance.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"covariate", type text}, {"test", type text}, {"smd", type number}, {"p_value", type number}}, "en-US")
+				in
+				    Typed
+
