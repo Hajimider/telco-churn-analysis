@@ -7,9 +7,9 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://telco-churn-analysis-x.streamlit.app/)
 [![Hive SQL](https://img.shields.io/badge/Hive%20SQL-8%2F8%20PASS-FDEE21?logo=apachehive&logoColor=black)](sql/hive/README.md)
-[![SQLite](https://img.shields.io/badge/SQLite-CI%20%E5%8F%A3%E5%BE%84%E6%A0%B8%E5%AF%B9-4479A1?logo=sqlite&logoColor=white)](sql/01_kpi_overview.sql)
+[![MySQL](https://img.shields.io/badge/MySQL-8%2B%2F9%2B-4479A1?logo=mysql&logoColor=white)](sql/01_kpi_overview.sql)
 [![Power BI](https://img.shields.io/badge/Power%20BI-2%20Pages%20PBIP-F2C811?logo=powerbi&logoColor=black)](powerbi/README.md)
-[![Pytest](https://img.shields.io/badge/Pytest-43%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
+[![Pytest](https://img.shields.io/badge/Pytest-46%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
 [在线看板](https://telco-churn-analysis-x.streamlit.app/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
@@ -20,7 +20,7 @@
 
 坐席每日可触达的挽留容量有限。若仅按整体流失率均值拉取名单，外呼资源易流向低月费或长约客户；若仅比较单一维度的组间极差，结果又易受分档数量影响。
 
-本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完整覆盖数据清洗、汇总建模、统计检验、外呼排序对比、A/B 分层随机分组及回传复盘，并接入 7 页 Streamlit + Altair 交互看板。前端看板直读 ADS 汇总表，SQLite 仅作零依赖本地/CI 口径核对；另配套通过 Beeline 实跑验证的 **Hive SQL** 数仓迁移包与 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)）。统计部分包括九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U、去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF），策略部分覆盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出与 955 名在网高价值高风险客户的分层随机分组。
+本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完整覆盖数据清洗、汇总建模、统计检验、外呼排序对比、A/B 分层随机分组及回传复盘，并接入 7 页 Streamlit + Altair 交互看板。分析核对链路采用 MySQL 关系库（`pymysql` 分批写入 31 列强类型 InnoDB 表、`utf8mb4_bin` 排序与复合索引，CI 接入 `mysql:8.4` service 容器）；前端 Streamlit 看板仍直读 `outputs/` 静态 ADS 产物，无需连接数据库即可启动。另配套通过 Beeline 实跑验证的 **Hive SQL** 数仓迁移包与 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)）。统计部分包括九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U、去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF），策略部分覆盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出与 955 名在网高价值高风险客户的分层随机分组。
 
 ![电信客户流失分析看板总览：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/dashboard_overview.png)
 
@@ -48,12 +48,15 @@
 
 ## 快速运行
 
-仓库内置原始 CSV 与已生成的 `outputs/`，安装依赖后即可启动看板。如需重新生成统计表、SQLite、16 表 Excel 与 `summary.json`：
+仓库内置原始 CSV 与已生成的 `outputs/`，安装依赖后即可直接启动看板（无需连接 MySQL）。如需重跑 `run_analysis.py` 重新生成 16 份 CSV、16 表 Excel（`outputs/telco_analysis.xlsx`）与 `outputs/summary.json`，请先在环境变量或本地 `.env` 中配置 `MYSQL_URL`（兼容 `DATABASE_URL`，或分别配置 `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE`，占位示例见 [`.env.example`](.env.example)）：
 
 ```powershell
 python -m pip install -r requirements.txt
-python run_analysis.py
 python -m streamlit run dashboard.py
+
+# 如需重跑完整分析流水线，先填入实际可用的 MySQL 连接串（以下为占位符）
+$env:MYSQL_URL = "mysql://user:password@127.0.0.1:3306/telco_churn"
+python run_analysis.py
 ```
 
 <details>
@@ -67,7 +70,7 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-43 条测试覆盖数据加载校验、卡方/VIF 与输入合法性校验、SQLite 7 份脚本全列对齐（含 `02_segment_churn`、`06_pareto_exposure`、`07_value_risk_matrix`）、`tests/test_hive_and_powerbi.py` 的 3 项 Hive/Power BI 迁移包校验、Notebook 代码单元语法校验、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与分层 Neyman 方差推断/模拟基线校验/部分回传缺失与 SRM 告警、AI 离线摘要与在线降级显性提示，以及 7 页看板渲染、动态指标口径、基线联动与控件交互。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 自动跑 `ruff check --no-cache .`、`python -m compileall -q telco_da run_analysis.py` 和 `pytest -q -p no:cacheprovider`。
+46 条测试覆盖数据加载校验、卡方/VIF 与输入合法性校验、真实 MySQL 下 7 份脚本全列对齐（含 `02_segment_churn`、`06_pareto_exposure`、`07_value_risk_matrix`）、`customers` 表隔离与复合索引校验、`MYSQL_URL`/离散环境变量与缺失配置报错校验、`tests/test_hive_and_powerbi.py` 的 3 项 Hive/Power BI 迁移包校验、Notebook 代码单元语法校验、分层留出集防泄漏（含默认路径一致、无标记互斥分层切分与外呼名单排序）、A/B 随机分组与分层 Neyman 方差推断/模拟基线校验/部分回传缺失与 SRM 告警、AI 离线摘要与在线降级显性提示，以及 7 页看板渲染、动态指标口径、基线联动与控件交互。本地执行 `pytest` 涉及 SQL 测试时同样需配置可连通的 MySQL 实例。CI 见 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，每次 push 和 PR 启动 `mysql:8.4` service 容器并注入 `MYSQL_URL`，自动跑 `ruff check --no-cache .`、`python -m compileall -q telco_da run_analysis.py` 和 `pytest -q -p no:cacheprovider`。
 
 </details>
 
@@ -132,7 +135,7 @@ python -m pytest -q
 原始 CSV（7,043 行 × 21 列）
 ├── 质量核查（telco_da/load.py）──> 只把 tenure=0 的 11 条空 TotalCharges 置 0，写出 data_quality.csv
 ├── 派生与切分（telco_da/transform.py）──> 先做分层 8:2 划分，再只用训练集月费中位数 $70.50 定义 high_value
-├── SQLite 聚合（telco_da/db.py + sql/01–07）──> 重建前清旧库并建索引，算分群、交叉、帕累托、四象限
+├── MySQL 聚合（telco_da/db.py + sql/01–07）──> 建 31 列 InnoDB 表（utf8mb4_bin + 复合索引）并分批导入，算分群、交叉、帕累托、四象限
 ├── 统计检验（telco_da/stats.py）──> 九维卡方（Cramér's V + BH-FDR / Bonferroni）、Mann–Whitney U、训练集 Logit OR 与 VIF
 ├── 排序与外呼（telco_da/campaign.py）──> 留出集五种排序对照、144 组情景网格、5,174 人外呼名单
 └── 实验工具（telco_da/experiment.py）──> 955 名在网高价值高风险客户分层分组、均衡检验、ITT 回传评估
@@ -140,7 +143,7 @@ python -m pytest -q
 
 ### SQL 聚合示例
 
-SQL 文件都在 [`sql/`](sql/)，用 Python 内置 SQLite 跑。[`telco_da/db.py`](telco_da/db.py) 重建数据库前会先删旧文件（`unlink(missing_ok=True)`），并在 `(is_training, Contract, tenure_segment)` 上建复合索引；[`run_analysis.py`](run_analysis.py) 用 `try...finally` 关连接。
+SQL 文件都在 [`sql/`](sql/)，面向标准 MySQL 8+/9+ 编写。[`telco_da/db.py`](telco_da/db.py) 基于 `pymysql` 连接 MySQL（配套 `cryptography` 与 `python-dotenv`），重跑时先 `DROP TABLE IF EXISTS customers`，再创建 31 列强类型 InnoDB 表（`utf8mb4_bin` 排序），设置 `PRIMARY KEY (customerID)` 与复合索引 `(is_training, Contract, tenure_segment)`，并通过 `executemany` 分批导入（默认 `batch_size=1000`）；[`run_analysis.py`](run_analysis.py) 用 `try...finally` 关连接。
 
 整体 KPI 与月费敞口（[`sql/01_kpi_overview.sql`](sql/01_kpi_overview.sql) 源码）：
 
@@ -148,26 +151,31 @@ SQL 文件都在 [`sql/`](sql/)，用 Python 内置 SQLite 跑。[`telco_da/db.p
 -- Overall customer, churn, and monthly-fee exposure metrics.
 SELECT
     COUNT(*) AS customers,
-    SUM(churn_flag) AS churned,
-    1.0 * SUM(churn_flag) / COUNT(*) AS churn_rate,
-    AVG(MonthlyCharges) AS arpu,
-    SUM(MonthlyCharges) AS mrr,
-    SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END) AS churned_mrr,
-    1.0 * SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END)
-        / SUM(MonthlyCharges) AS churned_mrr_share
+    CAST(SUM(churn_flag) AS SIGNED) AS churned,
+    CAST(SUM(churn_flag) AS DOUBLE) / COUNT(*) AS churn_rate,
+    CAST(SUM(MonthlyCharges) AS DOUBLE) / COUNT(*) AS arpu,
+    CAST(SUM(MonthlyCharges) AS DOUBLE) AS mrr,
+    CAST(SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END) AS DOUBLE) AS churned_mrr,
+    CAST(SUM(CASE WHEN churn_flag = 1 THEN MonthlyCharges ELSE 0 END) AS DOUBLE)
+        / NULLIF(CAST(SUM(MonthlyCharges) AS DOUBLE), 0) AS churned_mrr_share
 FROM customers;
 ```
 
 多维分群、Lift 与组内排名（摘自 [`sql/02_segment_churn.sql`](sql/02_segment_churn.sql) 末尾主查询）：
 
 ```sql
-SELECT s.dimension, s.segment, s.customers, s.churned,
-       1.0 * s.churned / s.customers AS churn_rate,
-       (1.0 * s.churned / s.customers) / o.overall_rate AS lift,
-       1.0 * s.churned / o.total_churn AS churn_share,
-       s.churned_mrr,
-       RANK() OVER (PARTITION BY s.dimension ORDER BY 1.0 * s.churned / s.customers DESC) AS rate_rank
-FROM segments AS s CROSS JOIN overall AS o
+SELECT
+    s.dimension,
+    s.segment,
+    s.customers,
+    s.churned,
+    CAST(s.churned AS DOUBLE) / s.customers AS churn_rate,
+    (CAST(s.churned AS DOUBLE) / s.customers) / NULLIF(o.overall_rate, 0) AS lift,
+    CAST(s.churned AS DOUBLE) / NULLIF(o.total_churn, 0) AS churn_share,
+    s.churned_mrr,
+    RANK() OVER (PARTITION BY s.dimension ORDER BY CAST(s.churned AS DOUBLE) / s.customers DESC) AS rate_rank
+FROM segments AS s
+CROSS JOIN overall AS o
 ORDER BY s.dimension, rate_rank, s.segment;
 ```
 
@@ -276,28 +284,28 @@ ORDER BY s.dimension, rate_rank, s.segment;
 
 ```text
 telco-churn-analysis/
-├── .github/workflows/ci.yml  # CI：ruff 检查与 pytest
+├── .github/workflows/ci.yml  # CI：mysql:8.4 service、ruff 检查、compileall 与 pytest
 ├── .streamlit/               # 暖象牙与钢蓝主题配置
 ├── data/                     # 原始电信客户 CSV（7,043 行）
 ├── telco_da/
 │   ├── config.py             # 路径、种子与情景参数（含 6/12/18/24 月）
 │   ├── load.py               # 数据质量检查与 TotalCharges 空值清洗
 │   ├── transform.py          # 先分层 8:2 划分，再算训练集月费中位数
-│   ├── db.py                 # SQLite 重建清理、索引与查询封装
+│   ├── db.py                 # MySQL 连接配置、31 列 InnoDB 建表索引、分批写入与查询封装
 │   ├── segments.py           # 九维清单与训练集四象限
 │   ├── stats.py              # 卡方（Cramér's V + BH-FDR）、Mann–Whitney、Logit OR 与 VIF
 │   ├── campaign.py           # 五种排序留出集评估、144 组情景、5,174 人外呼名单
 │   ├── experiment.py         # 分层 1:1 随机分组、均衡检验与部分回传/SRM 告警 ITT 评估器
 │   ├── ai_assistant.py       # 脱敏汇总驱动的 AI 诊断与离线回退
 │   └── report.py             # 16 份 CSV、16 表 Excel 与 summary.json 导出
-├── sql/                      # 01–07 SQLite 聚合脚本
+├── sql/                      # 01–07 MySQL 8+/9+ 聚合脚本
 │   └── hive/                 # 00 DDL + 01–07 Hive SQL 迁移脚本与对照文档
 ├── powerbi/                  # 参数化 Power Query M、10 项 DAX 与直连复现说明
 ├── notebooks/                # 无 matplotlib 依赖、已执行的 6 代码单元分析 Notebook
-├── outputs/                  # summary.json、16 份 CSV、SQLite 库、16 表 Excel
+├── outputs/                  # summary.json、16 份 CSV 与 16 表 Excel
 ├── docs/                     # 口径、业务报告、实验设计与 7 张看板截图
-├── tests/                    # 43 项测试（加载、SQL 全对齐、Hive/Power BI、统计、防泄漏、分层实验、Notebook 语法、看板）
-├── .env.example              # AI 诊断环境变量示例
+├── tests/                    # 46 项测试（加载、MySQL SQL 全对齐/索引/配置校验、Hive/Power BI、统计、防泄漏、分层实验、Notebook 语法、看板）
+├── .env.example              # MySQL 连接与 AI 诊断环境变量示例
 ├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
 ├── requirements.txt          # 依赖清单
 ├── dashboard.py              # 7 页 Streamlit + Altair 看板
@@ -314,7 +322,6 @@ telco-churn-analysis/
 | [`sql/01_kpi_overview.sql`](sql/01_kpi_overview.sql) – [`07_value_risk_matrix.sql`](sql/07_value_risk_matrix.sql) | 整体 KPI、九维分群、合同×在网交叉、增值服务包、在网曲线、帕累托、含在网人数的四象限 |
 | [`outputs/summary.json`](outputs/summary.json) | 核心汇总指标（看板与文档共用，含 `training_arpu`、`sample_sizes`、`logit` 伪 R²） |
 | `outputs/telco_analysis.xlsx` | 16 张工作表的 Excel（冻结首行、自动筛选、列宽约束与百分比/美元格式） |
-| `outputs/telco_analysis.sqlite` | 重建前自动删旧库并建 `(is_training, Contract, tenure_segment)` 索引 |
 | `outputs/02_segment_churn.csv` / `03_cross_contract_tenure.csv` / `06_pareto_exposure.csv` / `07_value_risk_matrix.csv` | 分群、交叉、帕累托、含在网人数的四象限 |
 | `outputs/dimension_tests.csv` / `driver_odds_ratios.csv` / `vif.csv` | 九维检验、去共线 Logit OR（含 95% CI 与 p 值）、VIF |
 | `outputs/campaign_capacity.csv` / `campaign_scenarios.csv` / `outbound_call_list.csv` | 5%–30% 容量排序对比、144 组情景网格、5,174 人外呼名单 |
@@ -343,7 +350,7 @@ telco-churn-analysis/
 为便于对接生产数仓，已将 `sql/01–07.sql` 按 Hive 规范整理为迁移脚本包。**全部 8 份 `.hql`（`00` DDL + `01~07`）已在本地 Docker `hive-metastore`（`apache/hive:4.0.0`）+ `spark-thrift`（`apache/spark:3.5.6`）共享 `hive-warehouse` 卷环境下通过 Beeline 全量实跑验证（8/8 PASS）**；该验证属于本地集群实跑与离线口径迁移，非真实生产线上集群或财务回流：
 
 - [`sql/hive/00_ddl_ods_dwd_ads.hql`](sql/hive/00_ddl_ods_dwd_ads.hql)：ODS 原始快照、DWD 清洗派生宽表与 7 张 ADS 指标表的分层 DDL（`PARTITIONED BY (dt STRING) STORED AS ORC`，SNAPPY 压缩）。
-- `sql/hive/01_kpi_overview.hql` – `07_value_risk_matrix.hql`：1:1 迁移本地 SQLite 验证口径，统一采用 `WHERE dt = '${biz_date}'` 分区裁剪、`CAST(... AS DOUBLE)`、`COALESCE`/`NVL`、`CONCAT`、窗口函数替代标量子查询、`/*+ MAPJOIN */` 及 `DISTRIBUTE BY / SORT BY`。
+- `sql/hive/01_kpi_overview.hql` – `07_value_risk_matrix.hql`：1:1 迁移 MySQL 验证口径，统一采用 `WHERE dt = '${biz_date}'` 分区裁剪、`CAST(... AS DOUBLE)`、`COALESCE`/`NVL`、`CONCAT`、窗口函数替代标量子查询、`/*+ MAPJOIN */` 及 `DISTRIBUTE BY / SORT BY`。
 - 语法差异对照与执行示例见 [`sql/hive/README.md`](sql/hive/README.md)。
 
 ### Power BI 直连 ADS 看板（[`powerbi/`](powerbi/)）

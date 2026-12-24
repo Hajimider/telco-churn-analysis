@@ -1,8 +1,8 @@
 import logging
 
 from telco_da.campaign import build_outbound_call_list, campaign_analysis, fit_scoring_model
-from telco_da.config import DATA, OUTPUTS, SQL_DIR
-from telco_da.db import build_sqlite, run_sql_files
+from telco_da.config import DATA, SQL_DIR
+from telco_da.db import connect_mysql, load_customers_table, run_sql_files
 from telco_da.experiment import balance_check, build_ab_assignment
 from telco_da.load import load_customers
 from telco_da.report import export_results
@@ -20,8 +20,9 @@ def main() -> None:
     campaign, scenarios = campaign_analysis(customers, model)
     assignment = build_ab_assignment(customers)
 
-    conn = build_sqlite(customers, OUTPUTS / "telco_analysis.sqlite")
+    conn = connect_mysql()
     try:
+        load_customers_table(conn, customers)
         sql_results = run_sql_files(conn, SQL_DIR)
     finally:
         conn.close()

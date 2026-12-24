@@ -20,14 +20,17 @@ EXPECTED_HIVE_FILES = [
     "07_value_risk_matrix.hql",
 ]
 
-FORBIDDEN_SQLITE_PATTERNS = [
+FORBIDDEN_NON_HIVE_PATTERNS = [
     (r"\bAUTOINCREMENT\b", "AUTOINCREMENT"),
+    (r"\bAUTO_INCREMENT\b", "AUTO_INCREMENT"),
     (r"\bsqlite_master\b", "sqlite_master"),
     (r"\bprintf\s*\(", "printf("),
     (r"\bPRAGMA\b", "PRAGMA"),
     (r"\bifnull\s*\(", "ifnull("),
     (r"\|\|", "||"),
     (r"\bAS\s+TEXT\b", "AS TEXT"),
+    (r"\bAS\s+CHAR\b", "AS CHAR"),
+    (r"\bAS\s+SIGNED\b", "AS SIGNED"),
     (r"\bUSING\s*\(", "USING ("),
 ]
 
@@ -41,7 +44,7 @@ def _read_csv_headers(outputs_dir: Path) -> dict[str, set[str]]:
     return headers
 
 
-def test_hive_migration_files_exist_and_avoid_sqlite_syntax():
+def test_hive_migration_files_exist_and_avoid_non_hive_syntax():
     assert HIVE_DIR.is_dir(), "sql/hive 目录不存在"
     assert (HIVE_DIR / "README.md").is_file(), "sql/hive/README.md 缺失"
 
@@ -70,9 +73,9 @@ def test_hive_migration_files_exist_and_avoid_sqlite_syntax():
                 )
                 assert re.search(r"\bSORT\s+BY\b", text, re.IGNORECASE), f"{filename} 缺少 SORT BY"
 
-        for pattern, label in FORBIDDEN_SQLITE_PATTERNS:
+        for pattern, label in FORBIDDEN_NON_HIVE_PATTERNS:
             assert not re.search(pattern, text, re.IGNORECASE), (
-                f"{filename} 包含 SQLite 专属语法: {label}"
+                f"{filename} 包含非 Hive 专属语法: {label}"
             )
 
 

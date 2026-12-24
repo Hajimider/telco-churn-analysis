@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 name = "telco-churn-analysis"
 version = "0.1.0"
 requires-python = ">=3.10"
-dependencies = ["pandas", "numpy", "scipy", "scikit-learn", "statsmodels", "streamlit>=1.58,<2", "openpyxl", "altair"]
+dependencies = ["pandas", "numpy", "scipy", "scikit-learn", "statsmodels", "streamlit>=1.58,<2", "openpyxl", "altair", "pymysql>=1.1,<2", "cryptography>=42,<47", "python-dotenv>=1.0,<2"]
 [tool.ruff]
 line-length = 120
 target-version = "py310"

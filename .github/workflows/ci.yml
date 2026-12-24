@@ -5,6 +5,19 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: telco_churn_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -P 3306 -uroot -pci_root_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,3 +27,5 @@ jobs:
       - run: ruff check --no-cache .
       - run: python -m compileall -q telco_da run_analysis.py
       - run: pytest -q -p no:cacheprovider
+        env:
+          MYSQL_URL: mysql://root:ci_root_password@127.0.0.1:3306/telco_churn_ci
