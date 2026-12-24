@@ -12,7 +12,7 @@
 [![Pytest](https://img.shields.io/badge/Pytest-46%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[在线看板](https://telco-churn-analysis-x.streamlit.app/) · [静态门户](portal/index.html) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
+[在线看板](https://telco-churn-analysis-x.streamlit.app/) · [静态门户](portal/index.html) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
 
 </div>
 
@@ -24,7 +24,7 @@
 
 ![电信客户流失静态交互门户总览（Apache ECharts）：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/portal_overview.png)
 
-静态门户（[`portal/index.html`](portal/index.html)）采用编辑简报风格，首页展示核心指标、九维排行（可切流失率极差或 Cramér's V）、月费中位数检验和高风险分群表；其余视图覆盖分群与交叉热力、敞口帕累托与象限、挽留排序与 A/B 规划。下面同时保留 7 页 Streamlit 看板与 Power BI 双页成品的详细截图。
+静态门户（[`portal/index.html`](portal/index.html)）采用编辑简报风格，首页展示核心指标、九维排行（可切流失率极差或 Cramér's V）、月费中位数检验和高风险分群表；其余视图覆盖分群与交叉热力、敞口帕累托与象限、挽留排序与 A/B 规划。下面展示其余 3 个门户视图以及 Power BI 双页成品截图，在线 Streamlit 应用（含实验回传评估与 AI 流失诊断页面）仍可通过顶部徽章链接访问。
 
 ## 结果速览
 
@@ -77,58 +77,35 @@ python -m pytest -q
 
 </details>
 
-## 看板页面
+## 静态门户与看板视图
 
-看板直接读 `outputs/` 下的汇总 CSV 与 `summary.json`，一共 7 页：总览、分群诊断、交叉与曲线、价值风险矩阵、挽留测算、实验设计、AI 流失诊断。
+静态门户（[`portal/index.html`](portal/index.html)）由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译，直接读取 `outputs/` 下的静态汇总产物，基于 Apache ECharts 在浏览器端完成交互，共 4 个视图：经营总览（见页首主图）、分群与交叉热力、敞口帕累托与象限、挽留排序与 A/B 规划。
 
-<table>
+<table width="100%">
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_segments.png" alt="分群诊断：分组流失率与月费敞口" width="100%" style="height: auto;" />
-      <p align="center"><b>分群诊断</b><br>默认看支付方式。左右两图按流失率顺序对齐，对照流失率（含全体均值线）和美元月费敞口，底下附明细表。</p>
+      <img src="docs/portal_segments.png" alt="静态门户：分群与交叉热力（Apache ECharts）" width="100%" style="height: auto;" />
+      <p align="center"><b>02 分群与交叉热力</b><br>支持在 9 个业务维度间切换（默认支付方式），同步更新分组流失率（含 26.5% 全体均值虚线）、月费敞口双图与明细表；下方集成合同 × 在网时长交叉热力图（N &lt; 30 标 *）、增值服务包组合图（可切网络 × 技术支持）与在网月数流失率曲线（默认 3 月滑动均值）。</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_cross_curve.png" alt="交叉与曲线：合同 × 在网热力图与服务包趋势" width="100%" style="height: auto;" />
-      <p align="center"><b>交叉与曲线</b><br>上方是合同 × 在网热力图（N &lt; 30 标 *），下方双栏并排摆服务组合趋势（可切网络 × 技术支持）和默认 3 月滑动平均的在网曲线，一屏看完。</p>
+      <img src="docs/portal_pareto.png" alt="静态门户：敞口帕累托与价值风险矩阵（Apache ECharts）" width="100%" style="height: auto;" />
+      <p align="center"><b>03 敞口帕累托与象限</b><br>按训练集月费中位数（$70.50）与基线流失率（26.5%）划定四象限并展示在网可入组规模；并排呈现流失月费敞口帕累托图（含 80% 累计阈值线）与价值 × 风险气泡矩阵（可切体量与敞口柱图），底部明细表支持帕累托与四象限切换。</p>
     </td>
   </tr>
   <tr>
     <td width="100%" valign="top">
-      <img src="docs/dashboard_matrix.png" alt="价值风险矩阵：训练集月费中位数与训练集流失率四象限" width="100%" style="height: auto;" />
-      <p align="center"><b>价值风险矩阵</b><br>按训练集月费中位数（$70.50）与流失率（26.5%）划四象限，并排配帕累托降序柱状图与 80% 累计线，底下放敞口明细表。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="100%" valign="top">
-      <img src="docs/dashboard_campaign.png" alt="挽留测算：参数台、五种排序对比、净收益敏感性与外呼排期 Tab" width="100%" style="height: auto;" />
-      <p align="center"><b>挽留测算</b><br>顶部参数台放 4 个滑块（容量、成本、成功率、6/12/18/24 留存月数），中排并排画五种排序命中率与净收益敏感性热图，底部收进三个 Tab：在网外呼排期（可下载 5,174 人 CSV）、排序评估指标、全量情景明细。</p>
+      <img src="docs/portal_campaign.png" alt="静态门户：挽留排序、收益与 A/B 规划（Apache ECharts）" width="100%" style="height: auto;" />
+      <p align="center"><b>04 挽留排序与 A/B 规划</b><br>对比分层 8:2 留出集（n = 1,409）上五种排序策略在 5%–30% 容量下的表现（命中率、召回率、覆盖月费、Lift）；集成 4 参数联动的 ROI 情景测算与成本 × 成功率热力矩阵（并列训练集 ARPU 主口径与命中客群均月费参考口径），底部包含 MDE 样本量规划曲线（标注在网池上限 477 人/组）与协变量均衡性检验表。</p>
     </td>
   </tr>
 </table>
 
-<details>
-<summary>第 6 页：实验设计截图</summary>
-
-<br>
-
-![实验设计：样本量规划参数、MDE 曲线与双 Tab 工作台](docs/dashboard_experiment.png)
-
-默认取“高价值高风险”实测流失率 52.8%（在网池每组上限 477 人），切到“整体（26.5%）”时上限与可行性自动联动至全量在网池 2,587 人/组；自定义基线会明确标出参考在网池。底部两个 Tab 分别放 955 名在网客户的分层 1:1 分组均衡表，和支持内置模拟（默认高危池 52.8% 对照 / 44.8% 实验）或上传 CSV 的 ITT 回传复盘评估器（支持子集回传、回传完整率、各组缺失与 SRM 告警，并在有效分层 ≥ 2 时并列输出分层加权 ITT 降幅、分层 Z 检验 p 值与 95% CI）。
-
-</details>
-
-<details>
-<summary>第 7 页：AI 流失诊断截图</summary>
-
-<br>
-
-![AI 流失诊断：引擎状态行、脱敏摘要折叠表与预设问题工作台](docs/dashboard_ai.png)
-
-配置走 `.env.example` 里的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`AI_TIMEOUT_SECONDS`（也兼容 `CHURN_AI_*` 和 `OPENAI_*` 前缀）。点常用问题只会填进输入框，点“生成 AI 诊断”才发请求；界面显性区分在线诊断、未配置接口的本地离线摘要，以及在线调用失败/校验未通过后的降级告警。
-
-</details>
+> [!NOTE]
+> 在线 Streamlit 应用仍保留在顶部徽章链接（[`telco-churn-analysis-x.streamlit.app`](https://telco-churn-analysis-x.streamlit.app/)），除上述分析视图外，还提供以下两项交互工作台：
+> - **实验回传评估（第 6 页）**：支持按“高价值高风险（52.8%）”或“整体（26.5%）”联动在网池容量上限，内置模拟（默认对照 52.8% / 实验 44.8%）或上传 CSV 的 ITT 回传复盘评估器，输出回传完整率、各组缺失、SRM 告警，并在有效分层 ≥ 2 时并列报告分层加权 ITT 降幅、分层 Z 检验 p 值与 95% CI。
+> - **AI 流失诊断（第 7 页）**：通过 `.env.example` 中的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`AI_TIMEOUT_SECONDS` 配置（兼容 `CHURN_AI_*` 与 `OPENAI_*` 前缀），仅在用户点击“生成 AI 诊断”时基于脱敏汇总发起请求，并显性区分在线诊断、未配置接口的本地离线摘要以及调用失败/校验未通过后的降级提示。
 
 ## 分析流程与防泄漏
 
@@ -306,7 +283,7 @@ telco-churn-analysis/
 ├── powerbi/                  # 参数化 Power Query M、10 项 DAX 与直连复现说明
 ├── notebooks/                # 无 matplotlib 依赖、已执行的 6 代码单元分析 Notebook
 ├── outputs/                  # summary.json、16 份 CSV 与 16 表 Excel
-├── docs/                     # 口径、业务报告、实验设计与 7 张看板截图
+├── docs/                     # 口径、业务报告、实验设计与展示截图（4 张静态门户、2 张 Power BI）
 ├── tests/                    # 46 项测试（加载、MySQL SQL 全对齐/索引/配置校验、Hive/Power BI、统计、防泄漏、分层实验、Notebook 语法、看板）
 ├── .env.example              # MySQL 连接与 AI 诊断环境变量示例
 ├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
