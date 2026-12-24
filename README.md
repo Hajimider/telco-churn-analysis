@@ -12,15 +12,15 @@
 [![Pytest](https://img.shields.io/badge/Pytest-46%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[在线看板](https://telco-churn-analysis-x.streamlit.app/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
+[在线看板](https://telco-churn-analysis-x.streamlit.app/) · [静态门户](portal/index.html) · [结果速览](#结果速览) · [快速运行](#快速运行) · [看板页面](#看板页面) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
 
 </div>
 
 ---
 
-坐席每日可触达的挽留容量有限。若仅按整体流失率均值拉取名单，外呼资源易流向低月费或长约客户；若仅比较单一维度的组间极差，结果又易受分档数量影响。
+挽留团队每天能拨打的外呼名额有限。直接按整体流失率抽人，预算容易落在低月费或长约客户上；挑分析维度时如果只比较组间极差，分档越细的字段又往往排在前面。
 
-本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完整覆盖数据清洗、汇总建模、统计检验、外呼排序对比、A/B 分层随机分组及回传复盘，并接入 7 页 Streamlit + Altair 交互看板。分析核对链路采用 MySQL 关系库（`pymysql` 分批写入 31 列强类型 InnoDB 表、`utf8mb4_bin` 排序与复合索引，CI 接入 `mysql:8.4` service 容器）；前端 Streamlit 看板仍直读 `outputs/` 静态 ADS 产物，无需连接数据库即可启动。另配套通过 Beeline 实跑验证的 **Hive SQL** 数仓迁移包与 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)）。统计部分包括九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U、去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF），策略部分覆盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出与 955 名在网高价值高风险客户的分层随机分组。
+本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完成了清洗校验、汇总建模、统计检验、五种外呼排序对比以及 A/B 分层分组。展示层保留 7 页 Streamlit + Altair 看板，并补充了一套零后端的 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译），两者均直读 `outputs/` 静态产物，无需连接数据库即可打开。分析核对链路采用 MySQL 关系库（`pymysql` 分批写入 31 列强类型 InnoDB 表、`utf8mb4_bin` 排序与复合索引，CI 接入 `mysql:8.4` service 容器），同时配套经 Beeline 实跑验证的 **Hive SQL** 数仓迁移包和 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)）。统计部分涵盖九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U 和去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF）；策略部分涵盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出以及 955 名在网高价值高风险客户的分层随机分组。
 
 ![电信客户流失分析看板总览：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/dashboard_overview.png)
 
@@ -53,6 +53,9 @@
 ```powershell
 python -m pip install -r requirements.txt
 python -m streamlit run dashboard.py
+
+# 或直接编译零后端 Apache ECharts 静态交互门户（浏览器打开 portal/index.html）
+python scripts/build_portal.py
 
 # 如需重跑完整分析流水线，先填入实际可用的 MySQL 连接串（以下为占位符）
 $env:MYSQL_URL = "mysql://user:password@127.0.0.1:3306/telco_churn"
