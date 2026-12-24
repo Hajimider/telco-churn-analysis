@@ -22,9 +22,9 @@
 
 本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完成了清洗校验、汇总建模、统计检验、五种外呼排序对比以及 A/B 分层分组。展示层保留 7 页 Streamlit + Altair 看板，并补充了一套零后端的 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译），两者均直读 `outputs/` 静态产物，无需连接数据库即可打开。分析核对链路采用 MySQL 关系库（`pymysql` 分批写入 31 列强类型 InnoDB 表、`utf8mb4_bin` 排序与复合索引，CI 接入 `mysql:8.4` service 容器），同时配套经 Beeline 实跑验证的 **Hive SQL** 数仓迁移包和 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)）。统计部分涵盖九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U 和去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF）；策略部分涵盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出以及 955 名在网高价值高风险客户的分层随机分组。
 
-![电信客户流失分析看板总览：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/dashboard_overview.png)
+![电信客户流失静态交互门户总览（Apache ECharts）：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/portal_overview.png)
 
-总览页放核心指标、九维排行（可切流失率极差或 Cramér's V）、高风险分群表和月费中位数对比。逻辑回归 OR 森林图、VIF 和数据质量审计收在页底折叠区。
+静态门户（[`portal/index.html`](portal/index.html)）采用编辑简报风格，首页展示核心指标、九维排行（可切流失率极差或 Cramér's V）、月费中位数检验和高风险分群表；其余视图覆盖分群与交叉热力、敞口帕累托与象限、挽留排序与 A/B 规划。下面同时保留 7 页 Streamlit 看板与 Power BI 双页成品的详细截图。
 
 ## 结果速览
 
