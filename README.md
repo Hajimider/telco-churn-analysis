@@ -6,13 +6,14 @@
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://telco-churn-analysis-x.streamlit.app/)
+[![Live Portal](https://img.shields.io/badge/Live%20Portal-GitHub%20Pages-222222?logo=githubpages&logoColor=white)](https://hajimider.github.io/telco-churn-analysis/)
 [![Hive SQL](https://img.shields.io/badge/Hive%20SQL-8%2F8%20PASS-FDEE21?logo=apachehive&logoColor=black)](sql/hive/README.md)
 [![MySQL](https://img.shields.io/badge/MySQL-8%2B%2F9%2B-4479A1?logo=mysql&logoColor=white)](sql/01_kpi_overview.sql)
 [![Power BI](https://img.shields.io/badge/Power%20BI-2%20Pages%20PBIP-F2C811?logo=powerbi&logoColor=black)](powerbi/README.md)
 [![Pytest](https://img.shields.io/badge/Pytest-46%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[在线看板](https://telco-churn-analysis-x.streamlit.app/) · [静态门户](portal/index.html) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
+[在线看板](https://telco-churn-analysis-x.streamlit.app/) · [在线静态门户](https://hajimider.github.io/telco-churn-analysis/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
 
 </div>
 
