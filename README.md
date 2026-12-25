@@ -5,7 +5,6 @@
 横截面流失拆解、五种外呼排序对照与 A/B 样本量规划
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://telco-churn-analysis-x.streamlit.app/)
 [![Live Portal](https://img.shields.io/badge/Live%20Portal-GitHub%20Pages-222222?logo=githubpages&logoColor=white)](https://hajimider.github.io/telco-churn-analysis/)
 [![Hive SQL](https://img.shields.io/badge/Hive%20SQL-8%2F8%20PASS-FDEE21?logo=apachehive&logoColor=black)](sql/hive/README.md)
 [![MySQL](https://img.shields.io/badge/MySQL-8%2B%2F9%2B-4479A1?logo=mysql&logoColor=white)](sql/01_kpi_overview.sql)
@@ -13,7 +12,7 @@
 [![Pytest](https://img.shields.io/badge/Pytest-46%20passed-2EA043?logo=pytest&logoColor=white)](tests/test_dashboard.py)
 [![Ruff](https://img.shields.io/badge/Ruff-checked-261230?logo=ruff&logoColor=white)](pyproject.toml)
 
-[在线看板](https://telco-churn-analysis-x.streamlit.app/) · [在线静态门户](https://hajimider.github.io/telco-churn-analysis/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
+[在线静态门户](https://hajimider.github.io/telco-churn-analysis/) · [结果速览](#结果速览) · [快速运行](#快速运行) · [静态门户与看板视图](#静态门户与看板视图) · [分析流程与防泄漏](#分析流程与防泄漏) · [主要发现](#主要发现) · [目录结构](#目录结构) · [局限](#局限)
 
 </div>
 
@@ -21,11 +20,11 @@
 
 挽留团队每天能拨打的外呼名额有限。直接按整体流失率抽人，预算容易落在低月费或长约客户上；挑分析维度时如果只比较组间极差，分档越细的字段又往往排在前面。
 
-本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完成了清洗校验、汇总建模、统计检验、五种外呼排序对比以及 A/B 分层分组。展示层保留 7 页 Streamlit + Altair 看板，并补充了一套零后端的 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译），两者均直读 `outputs/` 静态产物，无需连接数据库即可打开。分析核对链路采用 MySQL 关系库（`pymysql` 分批写入 31 列强类型 InnoDB 表、`utf8mb4_bin` 排序与复合索引，CI 接入 `mysql:8.4` service 容器），同时配套经 Beeline 实跑验证的 **Hive SQL** 数仓迁移包和 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)）。统计部分涵盖九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U 和去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF）；策略部分涵盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出以及 955 名在网高价值高风险客户的分层随机分组。
+本项目基于 Kaggle 公开的 7,043 名电信客户横截面数据，完成了清洗校验、汇总建模、统计检验、五种外呼排序对比以及 A/B 分层分组。对外展示统一采用零后端的 Apache ECharts 静态交互门户（[`portal/index.html`](portal/index.html)，由 [`scripts/build_portal.py`](scripts/build_portal.py) 编译，已发布至 GitHub Pages）与 **Power BI** 双页成品看板（[`telco_churn.pbip`](powerbi/telco_churn.pbip)），均直读 `outputs/` 静态产物，无需连接数据库即可打开。分析核对链路采用 MySQL 关系库（`pymysql` 分批写入 31 列强类型 InnoDB 表、`utf8mb4_bin` 排序与复合索引，CI 接入 `mysql:8.4` service 容器），同时配套经 Beeline 实跑验证的 **Hive SQL** 数仓迁移包。统计部分涵盖九维 Pearson 卡方（附 Cramér's V 与 BH-FDR 校正）、双侧 Mann–Whitney U 和去共线 `statsmodels.Logit`（含 95% CI 与辅助回归 VIF）；策略部分涵盖分层 8:2 留出集五种排序对照、5,174 名在网客户外呼名单导出以及 955 名在网高价值高风险客户的分层随机分组。
 
 ![电信客户流失静态交互门户总览（Apache ECharts）：核心指标、九维流失差异排行、高风险分群与月费中位数检验](docs/portal_overview.png)
 
-静态门户（[`portal/index.html`](portal/index.html)）采用编辑简报风格，首页展示核心指标、九维排行（可切流失率极差或 Cramér's V）、月费中位数检验和高风险分群表；其余视图覆盖分群与交叉热力、敞口帕累托与象限、挽留排序与 A/B 规划。下面展示其余 3 个门户视图以及 Power BI 双页成品截图，在线 Streamlit 应用（含实验回传评估与 AI 流失诊断页面）仍可通过顶部徽章链接访问。
+静态门户（[`portal/index.html`](portal/index.html)）采用编辑简报风格，首页展示核心指标、九维排行（可切流失率极差或 Cramér's V）、月费中位数检验和高风险分群表；其余视图覆盖分群与交叉热力、敞口帕累托与象限、挽留排序与 A/B 规划。下面展示其余 3 个门户视图以及 Power BI 双页成品截图，完整交互门户可通过顶部 GitHub Pages 徽章或 [在线静态门户](https://hajimider.github.io/telco-churn-analysis/) 直接访问。
 
 ## 结果速览
 
@@ -49,14 +48,14 @@
 
 ## 快速运行
 
-仓库内置原始 CSV 与已生成的 `outputs/`，安装依赖后即可直接启动看板（无需连接 MySQL）。如需重跑 `run_analysis.py` 重新生成 16 份 CSV、16 表 Excel（`outputs/telco_analysis.xlsx`）与 `outputs/summary.json`，请先在环境变量或本地 `.env` 中配置 `MYSQL_URL`（兼容 `DATABASE_URL`，或分别配置 `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE`，占位示例见 [`.env.example`](.env.example)）：
+在线查看可直接访问 [GitHub Pages 静态交互门户](https://hajimider.github.io/telco-churn-analysis/)，或下载后用 Power BI Desktop 打开 [`powerbi/telco_churn.pbip`](powerbi/telco_churn.pbip)。仓库内置原始 CSV 与已生成的 `outputs/`，安装依赖后即可在本地编译并打开静态交互门户（无需连接 MySQL）。如需重跑 `run_analysis.py` 重新生成 16 份 CSV、16 表 Excel（`outputs/telco_analysis.xlsx`）与 `outputs/summary.json`，请先在环境变量或本地 `.env` 中配置 `MYSQL_URL`（兼容 `DATABASE_URL`，或分别配置 `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE`，占位示例见 [`.env.example`](.env.example)）：
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m streamlit run dashboard.py
 
-# 或直接编译零后端 Apache ECharts 静态交互门户（浏览器打开 portal/index.html）
+# 编译零后端 Apache ECharts 静态交互门户（完成后在浏览器打开 portal/index.html）
 python scripts/build_portal.py
+Start-Process portal/index.html
 
 # 如需重跑完整分析流水线，先填入实际可用的 MySQL 连接串（以下为占位符）
 $env:MYSQL_URL = "mysql://user:password@127.0.0.1:3306/telco_churn"
@@ -104,9 +103,9 @@ python -m pytest -q
 </table>
 
 > [!NOTE]
-> 在线 Streamlit 应用仍保留在顶部徽章链接（[`telco-churn-analysis-x.streamlit.app`](https://telco-churn-analysis-x.streamlit.app/)），除上述分析视图外，还提供以下两项交互工作台：
-> - **实验回传评估（第 6 页）**：支持按“高价值高风险（52.8%）”或“整体（26.5%）”联动在网池容量上限，内置模拟（默认对照 52.8% / 实验 44.8%）或上传 CSV 的 ITT 回传复盘评估器，输出回传完整率、各组缺失、SRM 告警，并在有效分层 ≥ 2 时并列报告分层加权 ITT 降幅、分层 Z 检验 p 值与 95% CI。
-> - **AI 流失诊断（第 7 页）**：通过 `.env.example` 中的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`AI_TIMEOUT_SECONDS` 配置（兼容 `CHURN_AI_*` 与 `OPENAI_*` 前缀），仅在用户点击“生成 AI 诊断”时基于脱敏汇总发起请求，并显性区分在线诊断、未配置接口的本地离线摘要以及调用失败/校验未通过后的降级提示。
+> 对外展示统一采用 GitHub Pages 静态交互门户（[`hajimider.github.io/telco-churn-analysis`](https://hajimider.github.io/telco-churn-analysis/)）与 Power BI 双页成品看板（[`powerbi/telco_churn.pbip`](powerbi/telco_churn.pbip)）。仓库内分析模块另保留以下两项能力：
+> - **实验回传评估（`telco_da/experiment.py`）**：支持按“高价值高风险（52.8%）”或“整体（26.5%）”联动在网池容量上限，内置模拟（默认对照 52.8% / 实验 44.8%）或读取 CSV 的 ITT 回传复盘评估器，输出回传完整率、各组缺失、SRM 告警，并在有效分层 ≥ 2 时并列报告分层加权 ITT 降幅、分层 Z 检验 p 值与 95% CI。
+> - **AI 流失诊断（`telco_da/ai_assistant.py`）**：通过 `.env.example` 中的 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`、`AI_TIMEOUT_SECONDS` 配置（兼容 `CHURN_AI_*` 与 `OPENAI_*` 前缀），基于脱敏汇总发起诊断请求，并显性区分在线诊断、未配置接口时的本地离线摘要以及调用失败/校验未通过后的降级提示。
 
 ## 分析流程与防泄漏
 
@@ -266,7 +265,7 @@ ORDER BY s.dimension, rate_rank, s.segment;
 ```text
 telco-churn-analysis/
 ├── .github/workflows/ci.yml  # CI：mysql:8.4 service、ruff 检查、compileall 与 pytest
-├── .streamlit/               # 暖象牙与钢蓝主题配置
+├── .streamlit/               # 本地兼容主题配置（供回归测试）
 ├── data/                     # 原始电信客户 CSV（7,043 行）
 ├── telco_da/
 │   ├── config.py             # 路径、种子与情景参数（含 6/12/18/24 月）
@@ -281,6 +280,8 @@ telco-churn-analysis/
 │   └── report.py             # 16 份 CSV、16 表 Excel 与 summary.json 导出
 ├── sql/                      # 01–07 MySQL 8+/9+ 聚合脚本
 │   └── hive/                 # 00 DDL + 01–07 Hive SQL 迁移脚本与对照文档
+├── portal/                   # GitHub Pages 静态交互门户（Apache ECharts）
+├── scripts/                  # 静态门户编译脚本（build_portal.py）
 ├── powerbi/                  # 参数化 Power Query M、10 项 DAX 与直连复现说明
 ├── notebooks/                # 无 matplotlib 依赖、已执行的 6 代码单元分析 Notebook
 ├── outputs/                  # summary.json、16 份 CSV 与 16 表 Excel
@@ -289,7 +290,7 @@ telco-churn-analysis/
 ├── .env.example              # MySQL 连接与 AI 诊断环境变量示例
 ├── pyproject.toml            # 依赖、Python 版本与 ruff/pytest 配置
 ├── requirements.txt          # 依赖清单
-├── dashboard.py              # 7 页 Streamlit + Altair 看板
+├── dashboard.py              # 本地兼容保留（供回归测试）
 └── run_analysis.py           # 一键重跑脚本
 ```
 
@@ -321,7 +322,7 @@ telco-churn-analysis/
 ## 参考与数据来源
 
 - 数据集：[Kaggle — Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)（7,043 行）
-- 工具栈：[Pandas](https://pandas.pydata.org/) · [SciPy](https://scipy.org/) · [scikit-learn](https://scikit-learn.org/) · [statsmodels](https://www.statsmodels.org/) · [Altair](https://altair-viz.github.io/) · [Streamlit](https://streamlit.io/)
+- 工具栈：[Pandas](https://pandas.pydata.org/) · [SciPy](https://scipy.org/) · [scikit-learn](https://scikit-learn.org/) · [statsmodels](https://www.statsmodels.org/) · [Apache ECharts](https://echarts.apache.org/) · [Power BI](https://powerbi.microsoft.com/)
 - 文档：[`docs/指标口径.md`](docs/指标口径.md)、[`docs/业务分析报告.md`](docs/业务分析报告.md)、[`docs/挽留实验设计.md`](docs/挽留实验设计.md)
 
 ## Hive SQL 迁移与 Power BI 直连 ADS 看板
